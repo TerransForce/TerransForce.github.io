@@ -280,19 +280,15 @@ h1 {
 #choices > * {
   background: #382116;
 }
+[data-view='fetch'] #choices button,
+[data-view='offer'] #choices button:last-child:not(:only-child) {
+  background: transparent;
+  color: #f8dda7;
+  box-shadow: none;
+  border-color: #c1975966;
+}
 #choices > :last-child {
   background: #184036;
-}
-@media (min-aspect-ratio: 1.35) {
-  [data-view='offer'] #dialogue,
-  [data-view='writing'] #dialogue,
-  [data-view='fetch'] #dialogue {
-    left: 0;
-    right: auto;
-    padding: 3dvh 3vw;
-    width: 33%;
-    background: radial-gradient(ellipse at bottom left, #150c08 46%, #150c08bb 61%, transparent 83%);
-  }
 }
 #reader,
 #letter {

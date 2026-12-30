@@ -1,5 +1,4 @@
-// Stage coordinates are in the 1672 × 941 illustration. Keep the entire
-// receptionist on one plane, anchored at the contact line of the counter.
+import { performanceAt, drawActor, pickupSeconds } from './receptionist.js?v=6';
 const W = 1672,
   H = 941,
   center = 836,
@@ -86,50 +85,14 @@ function blink(c, t) {
   }
 }
 
-function drawMira(c, host, x, y, t) {
-  c.save();
-  c.translate(x, y);
-  glow(c, 0, -3, 235, 19, '#2e1122e6');
-  glow(c, 0, 0, 193, 6, '#180910');
-  glow(c, -111, 0, 76, 4, '#220c10');
-  glow(c, 112, 0, 76, 4, '#220c10');
-  // The reflection ends at the brass lip of the desk.
-  c.save();
-  c.beginPath();
-  c.rect(-180, 0, 360, 13);
-  c.clip();
-  c.globalAlpha = 0.2;
-  c.scale(1, -0.4);
-  c.drawImage(host, -size / 2, -size * 0.987, size, size);
-  c.restore();
-  c.scale(size / 1254, size / 1254);
-  c.rotate(0.002 * Math.sin(t * 1.36));
-  c.translate(-627, -1239);
-  c.drawImage(host, 0, 0, 1254, 1254);
-  blink(c, t);
-  c.globalCompositeOperation = 'screen';
-  c.globalAlpha = 0.26 + 0.13 * Math.cos(t * 2.25);
-  glow(c, 660, 646, 29, 29, '#7effff');
-  glow(c, 781, 195, 19, 19, '#fffbb5');
-  c.restore();
-}
-
 export async function createWorld(stage, choose) {
   const canvas = stage.querySelector('canvas');
   const c = canvas.getContext('2d', { alpha: false });
   if (!c) throw new Error('Canvas is unavailable');
-  const [salon, host] = await Promise.all([paint('salon'), paint('host')]);
-  // Pre-filter small portraits once. Sampling the full-size fine hair and
-  // brocade directly each frame makes the highlights flicker in wide shots.
-  const portraits = [384, 720].map((width) => {
-    const layer = document.createElement('canvas');
-    layer.width = layer.height = width;
-    const ctx = layer.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(host, 0, 0, width, width);
-    return layer;
-  });
-  portraits.push(host);
+  const [salon, host, parts, turn, angle, gifts] = await Promise.all(
+    ['salon', 'host', 'mira-parts', 'mira-turn', 'mira-angle', 'gifts'].map(paint),
+  );
+  const art = { host, parts, turn, angle, gifts };
   const spots = [...stage.querySelectorAll('.spot')];
   const dialogue = stage.querySelector('#dialogue');
   const motes = Array.from({ length: 76 }, () => ({
@@ -138,13 +101,10 @@ export async function createWorld(stage, choose) {
     depth: 0.55 + Math.random(),
     phase: Math.random() * 6.28,
   }));
-  let gifts, table;
-  paint('gifts')
-    .then((img) => {
-      gifts = img;
-      refresh();
-    })
-    .catch(console.warn);
+  let table, actor;
+  let replay = false;
+  const still = () => reduced.matches && !replay;
+  let greeting = performance.now() + 180;
   paint('desk')
     .then((img) => {
       table = img;
@@ -190,7 +150,7 @@ export async function createWorld(stage, choose) {
       cy += panY - lookY * 6;
     } else if (isDesk()) {
       scale = base * 2.65;
-      y = desk;
+      y = actor?.book ? actor.y + actor.book.y : desk;
       reading = 1;
     } else if (closeups[station]) {
       let m;
@@ -200,13 +160,17 @@ export async function createWorld(stage, choose) {
     } else {
       // Reserve room for all dialogue rows, including translated/wrapped text.
       const giving = isOffer();
-      const side = giving && width / height >= 1.35 && mode !== 'sealed';
-      const room = height - (side ? height * 0.03 : dialogHeight || height * 0.24);
+      const room = height - (dialogHeight || height * 0.24);
       const top = height * (width < 640 ? 0.126 : 0.07);
-      const span = giving ? Math.min(room * 0.64, height * 0.545) : Math.min(room - top, height * 0.685);
+      const span = Math.min(room - top, height * 0.685);
       scale = Math.max(base, Math.min(width * 0.94, span) / size);
       y = desk;
-      cy = clamp((room + top + size * scale) / 2 - (giving ? room * 0.16 : 0), height * 0.47, room + 9);
+      cy = clamp((room + top + size * scale) / 2, height * 0.47, room + 9);
+      if (giving && actor) {
+        scale *= 1 - 0.13 * actor.away;
+        scale = Math.max(base, scale);
+        x = actor.x - actor.flip * actor.away * 74;
+      }
     }
     return {
       s: scale,
@@ -217,7 +181,7 @@ export async function createWorld(stage, choose) {
   }
   function move(now) {
     const end = target();
-    const p = duration && !reduced.matches ? ease(clamp((now - start) / duration)) : 1;
+    const p = duration && !still() ? ease(clamp((now - start) / duration)) : 1;
     if (p === 1) {
       duration = 0;
       return end;
@@ -267,60 +231,22 @@ export async function createWorld(stage, choose) {
     c.restore();
   }
 
-  function drawOffer(t, age) {
-    const writing = mode === 'writing',
-      sealed = mode === 'sealed';
-    const mail = topic === 'contact' || writing || sealed;
-    const red = ['about', 'news', 'experience'].includes(topic);
-    const arrive = mode === 'fetch' ? smooth(age / 1.43) : 1;
-    const wax = sealed ? 1 : writing ? smooth((age - 1.55) / 0.7) : 0;
-    const side = width / height >= 1.35 && !sealed;
-    const room = height - (side ? 0 : dialogHeight);
-    const hands = camera.b + camera.s * desk;
-    const r = Math.min(width * 0.56, height * 0.32, Math.max(room * 0.21, room - hands - 18));
-    const x = width / 2 + (red ? -1 : 1) * (1 - arrive) * (width / 2 + r / 2);
-    const y = room - r * 0.51 - Math.sin(Math.PI * arrive) * height * 0.1 + Math.sin(t * 2.35) * 3;
-    offer = { x, y, r };
-    c.save();
-    c.translate(x, y);
-    c.rotate((red ? -1 : 1) * (1 - arrive) * 0.59);
-    glow(c, 0, 0, r * 0.83, r * 0.8, '#ffc057a8');
-    glow(c, 0, r * 0.16, r * 0.64, r * 0.51, '#1f0b07b0');
-    if (gifts) {
-      const draw = (index, alpha) => {
-        if (alpha <= 0) return;
-        c.globalAlpha = alpha;
-        c.drawImage(gifts, (index % 2) * 627, Math.floor(index / 2) * 627, 627, 627, -r / 2, -r / 2, r, r);
-      };
-      draw(mail ? 2 : red ? 0 : 1, 1 - wax);
-      if (writing && wax < 1) {
-        c.save();
-        c.rotate(0.022);
-        c.fillStyle = '#5e3018';
-        c.font = 'italic ' + r * 0.047 + 'px Georgia,serif';
-        letter.forEach((line, i) => {
-          c.fillText(
-            line.slice(0, Math.ceil(line.length * clamp(age * 5 - i))),
-            -r * 0.3,
-            r * (-0.26 + i * 0.097),
-            r * 0.46,
-          );
-        });
-        c.restore();
-      }
-      draw(3, wax);
-    }
-    c.restore();
-  }
   function render(now) {
     frame = null;
     if (!width || !height) return;
-    const t = reduced.matches ? 0 : now / 1000;
-    const age = reduced.matches ? 5 : (now - since) / 1000;
-    const follow = reduced.matches ? 1 : 1 - Math.exp(-Math.min(100, now - last) / 145);
+    const t = still() ? 0 : now / 1000;
+    const age = still() ? 5 : (now - since) / 1000;
+    const follow = still() ? 1 : 1 - Math.exp(-Math.min(100, now - last) / 145);
     last = now;
-    lookX = mix(lookX, reduced.matches ? 0 : mouseX, follow);
-    lookY = mix(lookY, reduced.matches ? 0 : mouseY, follow);
+    lookX = mix(lookX, still() ? 0 : mouseX, follow);
+    lookY = mix(lookY, still() ? 0 : mouseY, follow);
+    // Keep the held volume in her hands as the camera moves into it.
+    if (!isDesk() || !actor)
+      actor = performanceAt(mode, topic, age, t, lookX, lookY, ((now - greeting) / 1000) % 11, still());
+    actor.speech =
+      !still() && station === 'reception' && (mode === 'talk' || mode === 'offer' || mode === 'sealed')
+        ? smooth((1.9 - age) * 2) * smooth(age * 4)
+        : 0;
     camera = move(now);
     const { s, l, b, reading } = camera;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -330,10 +256,45 @@ export async function createWorld(stage, choose) {
       c.translate(l, b);
       c.scale(s, s);
       c.drawImage(salon, 0, 0, W, H);
-      const offset =
-        clamp(((l + center * s - width / 2) / s) * 0.055, -24, 24) - lookX * 3 + Math.sin(t * 0.48) * 0.55;
-      const portrait = portraits.find((img) => img.width >= size * s * dpr * 0.92) || host;
-      drawMira(c, portrait, center + offset, desk - lookY * 0.65, t);
+
+      if (actor.shine) {
+        const { x, y, p } = actor.shine;
+        c.save();
+        c.globalAlpha = p;
+        c.globalCompositeOperation = 'screen';
+        glow(c, x, y, 49, 69, '#ffc163');
+        glow(c, x, y, 8, 46, '#ffecac');
+        c.restore();
+      }
+      const { x, y, scale, book, flip, away } = actor;
+      if (away < 0.3) {
+        c.save();
+        c.globalAlpha = 1 - smooth(away / 0.3);
+        glow(c, x, desk - 3, 160, 12, '#271119b0');
+        glow(c, x + 111, desk - 1, 71, 7, '#240e17ac');
+        glow(c, x - 111, desk - 1, 71, 7, '#240e17ac');
+        c.restore();
+      }
+      c.save();
+      c.beginPath();
+      c.rect(0, 0, W, desk + 11 - 28 * smooth(away * 4));
+      c.clip();
+      drawActor(c, art, actor, blink, letter);
+      c.restore();
+      if (book)
+        offer = {
+          x: l + (x + flip * book.x * scale) * s,
+          y: b + (y + book.y * scale) * s,
+          r: book.r * s * scale,
+        };
+      // Counter props are in front of the receptionist, even at the stacks.
+      if (away > 0) {
+        c.save();
+        c.globalAlpha = smooth(away * 3);
+        c.drawImage(salon, 226, 497, 221, 64, 226, 497, 221, 64);
+        c.drawImage(salon, 1249, 509, 188, 49, 1249, 509, 188, 49);
+        c.restore();
+      }
       lighting(t, l, b, s);
       c.restore();
       if (mode === 'hall') {
@@ -348,7 +309,6 @@ export async function createWorld(stage, choose) {
           spot.classList.toggle('lit', spot.dataset.open === hover);
         }
       }
-      if (isOffer()) drawOffer(t, age);
     }
     if (reading > 0 && table) {
       const zoom = Math.max(width / table.width, height / table.height) * (1.14 - 0.14 * reading);
@@ -362,7 +322,7 @@ export async function createWorld(stage, choose) {
       );
       c.globalAlpha = 1;
     }
-    if (!reduced.matches && (!isDesk() || duration)) refresh();
+    if (!still() && (!isDesk() || duration)) refresh();
   }
   function refresh() {
     if (!frame) frame = requestAnimationFrame(render);
@@ -408,6 +368,9 @@ export async function createWorld(stage, choose) {
     )
       k = 'reception';
     if (mode === 'hall') return k;
+    if (mode === 'talk' && station === 'reception' && k === 'reception') {
+      return 'greet';
+    }
     if (mode !== 'talk') return;
     if (station === 'reception')
       return {
@@ -449,7 +412,15 @@ export async function createWorld(stage, choose) {
     }
     mouseX = (e.clientX / width) * 2 - 1;
     mouseY = (e.clientY / height) * 2 - 1;
+    const previousHover = hover;
     hover = pick(e);
+    if (
+      mode === 'hall' &&
+      hover === 'reception' &&
+      previousHover !== hover &&
+      performance.now() - greeting > 2600
+    )
+      greeting = performance.now();
     canvas.style.cursor = hover ? 'pointer' : mode === 'hall' ? 'grab' : 'default';
   };
   stage.onpointerleave = () => {
@@ -461,9 +432,16 @@ export async function createWorld(stage, choose) {
     if (!e.isPrimary) return;
     const key = drag && !drag.moved && pick(e);
     drag = null;
-    if (key) choose(key);
+    if (key === 'greet') greeting = performance.now();
+    else if (key) choose(key);
   };
-  function set(next, where, key) {
+  function set(next, where, key, playOnce = false) {
+    replay = next === 'fetch' && playOnce;
+    if (
+      (next === 'zoom' && ['reception', 'contact'].includes(where)) ||
+      (next === 'talk' && mode !== 'zoom')
+    )
+      greeting = performance.now();
     const previous = mode;
     mode = next;
     station = where === 'contact' ? 'reception' : where;
@@ -499,6 +477,7 @@ export async function createWorld(stage, choose) {
   render(performance.now());
   stage.classList.add('ready');
   return {
+    pickupSeconds,
     set,
     inscribe(subject, body) {
       letter = [subject.slice(0, 18), ...(body.match(/[^\n]{1,18}/gu) || []).slice(0, 5)];

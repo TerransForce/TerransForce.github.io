@@ -45,7 +45,7 @@ const source = {
   news: 'Let me fetch the latest dispatches.',
   workshop: 'His workshop notes are in the green book.',
   projects: 'I’ll find the expedition log for you.',
-  publications: 'Here are his research papers.',
+  publications: 'I’ll look for his research papers on the upper shelf.',
 };
 
 let view = 'hall';
@@ -60,7 +60,7 @@ const waitFor = async (id, ms) => {
   return id === sequence;
 };
 
-function setView(next, topic) {
+function setView(next, topic, replay = false) {
   view = next;
   stage.dataset.view = next;
   hall.inert = next !== 'hall';
@@ -80,7 +80,7 @@ function setView(next, topic) {
   dialogue.hidden = !['talk', 'fetch', 'offer', 'sealed', 'writing'].includes(next);
   reader.hidden = next !== 'book';
   letter.hidden = next !== 'letter';
-  world?.set(next, station, topic, titles[topic]);
+  world?.set(next, station, topic, replay);
   if (next !== 'book') $('#leaf').hidden = true;
 }
 
@@ -135,20 +135,38 @@ async function visit(key, request) {
   talk();
 }
 
-async function fetchVolume(key) {
+async function fetchVolume(key, replay = false) {
   const id = ++sequence;
   const stationery = key === 'contact';
-  setView('fetch', key);
-  speak(greetings.reception[0], stationery ? 'Let me get the quill and parchment.' : source[key]);
+  setView('fetch', key, replay);
+  speak(greetings.reception[0], stationery ? 'Let me get the quill and parchment.' : source[key], [
+    [
+      'Skip animation',
+      () => {
+        sequence++;
+        offerVolume(key);
+      },
+    ],
+  ]);
   $('#back').focus({ preventScroll: true });
-  if (!(await waitFor(id, 1760))) return;
+  if (world && (replay || !reduced.matches)) {
+    await new Promise((resolve) => setTimeout(resolve, world.pickupSeconds * 1000));
+  }
+  if (id === sequence) offerVolume(key);
+}
+function offerVolume(key) {
+  const stationery = key === 'contact';
   setView('offer', key);
 
   const action = stationery ? ['Take the quill', compose] : ['Open ' + titles[key], () => openBook(key)];
   speak(
     greetings.reception[0],
-    stationery ? 'Here’s a sheet of parchment and my best quill.' : 'Here you are. Shall we open it?',
-    [action],
+    stationery
+      ? 'Here’s a sheet of parchment and my best quill.'
+      : 'Here you are. Tap the cover to open it.',
+    world
+      ? [action, [reduced.matches ? 'Play animation' : 'Replay', () => fetchVolume(key, true)]]
+      : [action],
   );
   $('#choices button').focus({ preventScroll: true });
 }
@@ -424,7 +442,7 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=5');
+  const { createWorld } = await import('./world.js?v=6');
   world = await createWorld(stage, (key) => {
     if (key === 'take') $('#choices button')?.click();
     else if (view === 'talk') {
