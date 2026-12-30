@@ -9,9 +9,9 @@ const records = [
     'Kanghui Du',
     home,
     /^(?:(?:hi|hey|hello|你好|こんにちは)[,，!！ ]*)?(?:mia|米娅|ミア)?[ ,，]*(?:who are you|what can you do|你是谁|你能做什么|あなたは誰)?[!！?？。. ]*$/i,
-    'I’m Mia, the guild receptionist. I can show you Kanghui’s work. Try “What did he do on CREST?” or “Show me his 2024 paper.”',
-    '我是前台的米娅。你可以问我“他参与了哪些项目？”或“他 2024 年的论文讲了什么？”',
-    '受付のミアです。「CREST とは？」や「2024 年の論文は？」と聞いてみてください。',
+    'Welcome to Kanghui Du’s homepage! I’m Mia. You can ask me where he studied, watch videos from his research or send him a letter.',
+    '欢迎来到杜康晖的个人主页！我是米娅。你可以问我他在哪里读书、看他的研究视频，或者给他写封信。',
+    'Kanghui Du のホームページへようこそ。ご案内役のミアです。経歴や研究の動画をご紹介できます。ご本人にお手紙も書けますよ。',
   ],
   [
     'contact',
@@ -141,9 +141,9 @@ const records = [
     'HRI 2025 · PDF',
     'https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10973836',
     /sudden|abrupt|stop(?:s|ped)?\b|突然停|急停|急停止|2025/i,
-    'His HRI 2025 paper asks what a robot should do after it stops suddenly in a shared space. It looks to human behavior for ways to make the next move easier to understand.',
-    '他的 HRI 2025 论文研究机器人在公共空间突然停下后，该如何借鉴人的行为，让行人更容易理解它接下来的动作。',
-    'HRI 2025 の論文では、ロボットが突然停止した後、人間の振る舞いを参考に次の動きをどう分かりやすく伝えるかを研究しました。',
+    'His HRI 2025 paper studies how to warn people before a robot stops. Looking back and turning as it slows helps the people behind it keep walking.',
+    '他的 HRI 2025 论文研究机器人如何在停下前给身后的人一个提示。机器人回头看一眼，减速并转身，行人就有机会提前绕开。',
+    'HRI 2025 の論文では、ロボットが振り返り、減速しながら体を回すことで、後ろの歩行者に停止を予告する方法を調べました。',
   ],
   [
     'avoidance2024',
@@ -202,6 +202,75 @@ const records = [
   ],
 ];
 
+// The viewer is built into both the local preview and the public site.
+export function mediaReply(question, topics = []) {
+  const q = question.normalize('NFKC');
+  const figures = /\bfigures?\b|论文图|原图|图表|图片|図表|論文の図/i.test(q);
+  if (!figures && !/\b(?:videos?|clips?|footage|media|demos?)\b|视频|影像|录像|演示片|動画|映像/i.test(q))
+    return;
+  const lang = /[ぁ-ヿ]|動画/.test(q) ? 2 : /[一-鿿]/.test(q) ? 1 : 0;
+  const focus = /spain|barcelona|submitted|巴塞罗那|西班牙|スペイン/i.test(q)
+    ? 'submitted'
+    : /2024|avoidance|避让|回避/i.test(q)
+      ? 'avoidance2024'
+      : /2025|stop|停车|停下|停止/i.test(q)
+        ? 'stops2025'
+        : /2020|depth|深度|深度画像/i.test(q)
+          ? 'depth2020'
+          : topics[0];
+  const stillOnly = focus === 'depth2020' || focus === 'dataset' || focus === 'submitted';
+  const showFigure = figures || stillOnly;
+  const baseline = /\bbaseline\b|standard navigation|普通导航|基线|对照组|ベースライン/i.test(q);
+  const key = showFigure
+    ? {
+        avoidance2024: 'fig-avoidance-lab',
+        depth2020: 'fig-depth',
+        dataset: 'fig-actions',
+        submitted: 'fig-barcelona',
+      }[focus] || 'fig-stops-motion'
+    : focus === 'avoidance2024'
+      ? baseline
+        ? 'avoidance-standard'
+        : 'avoidance-turn'
+      : baseline
+        ? 'stops-direct'
+        : 'stops-alert';
+  let answer = figures
+    ? [
+        'Here are fourteen figures from Kanghui’s papers and submitted manuscript. Select any figure to see it at full size.',
+        '这里有康晖的论文和投稿手稿里的 14 张原图。点开可以看大图、图号和出处。',
+        '論文と投稿原稿から図を 14 点集めました。図を選ぶと拡大できます。',
+      ]
+    : [
+        'Kanghui’s doctoral defense includes two pairs of clips. Compare how the robot stops in a shopping mall or how it moves around someone in the lab.',
+        '康晖的博士答辩里有两组对照录像。你可以看看商场里的机器人怎么提示行人它要停了，也可以比较实验室里两种绕开行人的方式。',
+        '博士論文の発表で使った動画です。商業施設での停止と実験室での回避を、それぞれ 2 通りの方法で比較できます。',
+      ];
+  if (!figures && stillOnly) {
+    answer = [
+      'The gallery has original figures for this study. Both pairs of videos come from the HRI studies.',
+      '这项研究目前收录了论文原图。影像区的两组录像分别对应 HRI 2024 和 HRI 2025。',
+      'この研究は原稿の図をご覧いただけます。動画は HRI 2024 と HRI 2025 の研究のものです。',
+    ];
+  } else if (!figures && focus === 'avoidance2024') {
+    answer = [
+      'In the HRI 2024 lab study, watch which way the robot looks as it moves past the person. You can switch between standard navigation and suggestive avoidance.',
+      '这是康晖 HRI 2024 研究里的实验室录像。两段里机器人都绕开了行人，注意看它经过时有没有转头看对方。',
+      'HRI 2024 の実験映像です。人をよけるときにロボットの顔がどちらを向くか、二つの動きを比べてみてください。',
+    ];
+  } else if (!figures && focus === 'stops2025') {
+    answer = [
+      'In these HRI 2025 clips, look at the person walking behind the robot. Can they keep walking when it stops?',
+      '这是康晖 HRI 2025 的商场实验。看看机器人停车前有没有回头，再留意后面的人能不能继续往前走。',
+      'HRI 2025 の商業施設での実験です。ロボットが止まるとき、後ろの人が歩き続けられるかに注目してください。',
+    ];
+  }
+  const labels = showFigure
+    ? ['Paper figures', '查看论文原图', '図を見る']
+    : ['Research videos', '查看影像资料', '動画を見る'];
+  return { answer: answer[lang], media: { key, label: labels[lang], topic: focus }, sources: [] };
+}
+
 export function browse(question, topics = []) {
   const lang = /[ぁ-ヿ]/.test(question) ? 2 : /[一-鿿]/.test(question) ? 1 : 0;
   const clean = question.normalize('NFKC');
@@ -241,6 +310,8 @@ export function browse(question, topics = []) {
         '出身地は非公開です。北京と京都で学びました。',
       ][lang],
     };
+  const gallery = mediaReply(question, topics);
+  if (gallery) return gallery;
   let record = records.find((r) => r[5].test(clean));
   if (!record && /about it|how much|budget|funding|经费|多少钱|予算/i.test(clean))
     record = records.find((r) => r[0] === topics[0] && r[1] === 'projects');
