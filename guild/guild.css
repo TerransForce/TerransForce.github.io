@@ -536,6 +536,26 @@ noscript {
 .page article {
   margin-bottom: 0.64em;
 }
+.study {
+  margin: 0 0 0.62rem;
+}
+.study div {
+  width: 100%;
+  aspect-ratio: 2.28;
+  background-size: 202% 305%;
+  border: 3px solid #fff1d6;
+  box-shadow: 0 1px 4px #3b1a0e55;
+  outline: 1px solid #a673425c;
+  outline-offset: -4px;
+}
+.study figcaption {
+  font:
+    italic 13px/1.4 Georgia,
+    serif;
+  text-align: center;
+  margin-top: 0.34em;
+  color: #715236;
+}
 .page .tag,
 .page time {
   margin: 0 0 0.3em;
@@ -1192,40 +1212,5 @@ noscript {
   .cameo img,
   .sections svg {
     transition: none;
-  }
-}
-
-#header .media-link {
-  color: #ffe2a7;
-  min-height: 36px;
-  font-weight: 600;
-}
-#header .media-link svg {
-  width: 20px;
-  height: 20px;
-}
-#header a {
-  white-space: nowrap;
-}
-@media (max-width: 520px) {
-  #header .full-word {
-    display: none;
-  }
-  #header nav {
-    gap: 3.1vw;
-  }
-  #header .media-link svg {
-    width: 17px;
-    height: 17px;
-  }
-}
-@media (max-width: 415px) {
-  #header .mark {
-    display: none;
-  }
-}
-@media (max-width: 355px) {
-  #header nav > a:not(.media-link) svg {
-    display: none;
   }
 }

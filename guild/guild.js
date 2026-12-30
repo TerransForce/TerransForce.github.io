@@ -1,8 +1,7 @@
-import { openMedia } from './media.js?v=1';
-import { chapters } from './chapters.js?v=10';
+import { chapters } from './chapters.js?v=12';
 import { deliver, notices } from './letter.js?v=9';
 import './sound.js?v=9';
-import { connectMia } from './mia.js?v=3';
+import { connectMia } from './mia.js?v=5';
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const hall = $('#hall');
@@ -22,7 +21,7 @@ const topics = {
   publications: [
     'Publications',
     'I’ll get the red volume from the archive.',
-    'Tap the cover to read the studies, or use Contents to jump to a paper.',
+    'Tap the cover for papers and PDF links.',
   ],
   projects: ['Projects', 'Let me unroll the project map.', 'Tap the map to explore Moonshot and CREST.'],
   teaching: [
@@ -37,14 +36,11 @@ const topics = {
     'Tap the parchment to send Kanghui a message.',
   ],
 };
-const mia = 'Mia · Kanghui’s guide';
+const mia = 'Mia · Guild receptionist';
 const stations = {
-  reception: [
-    'Reception',
-    'Hi! Welcome to Kanghui Du’s homepage. I’m Mia. Would you like to hear his story, explore his work, or send him a letter?',
-  ],
+  reception: ['Reception', 'Welcome! What would you like to know about Kanghui?'],
   news: ['Noticeboard', 'Conferences, session chairing and academic service.'],
-  publications: ['Archives', 'Three published papers with PDF links and one submitted manuscript.'],
+  publications: ['Archives', 'Read three published papers with PDF links.'],
   teaching: ['Clockwork owl', 'Kanghui has assisted with five courses at Kyoto University.'],
   projects: ['Map table', 'Follow two research projects supported by JST in Japan.'],
 };
@@ -53,8 +49,6 @@ let view = 'hall';
 let station = 'reception';
 let page = 0;
 let pages = [];
-let contents = [];
-const chapter = $('#chapter');
 let sequence = 0;
 let returnFocus;
 let sending = false;
@@ -113,7 +107,6 @@ function talk() {
         ['Open ' + topics[station][0], () => openBook(station)],
         ['Ask Mia', () => visit('reception', station)],
       ];
-  if (atDesk || station === 'publications') options.splice(atDesk ? 2 : 1, 0, ['Media', () => openMedia()]);
   speak(atDesk ? mia : stations[station][0], stations[station][1], options);
   if (atDesk && !reduced.matches) {
     if (chat.visible()) world?.prepareChat();
@@ -131,7 +124,7 @@ async function visit(key, request, startPage = 0, direct = false) {
   setView('zoom');
   $('#back').focus({ preventScroll: true });
   if (world && !(await waitFor(id, 850))) return;
-  if (direct) return read(request || key, startPage);
+  if (direct) return read(key, startPage);
   if (request) return retrieve(request, false, startPage);
   talk();
 }
@@ -184,12 +177,6 @@ function renderPages() {
   $('#left').innerHTML = pages[page];
   $('#right').innerHTML = pages[page + 1] || '<div class="endmark">✧</div>';
   $('#left').scrollTop = $('#right').scrollTop = 0;
-  if (contents.length) {
-    const active = contents.find((entry) => entry.first <= page && page < entry.end);
-    chapter.value = active.id;
-    $('#volume').textContent = active.venue;
-    history.replaceState(null, '', '#publications/' + active.id);
-  }
   $('#previous').disabled = page === 0;
   $('#next').textContent = last ? 'Close' : 'Next page';
   $('#folio').textContent =
@@ -197,20 +184,7 @@ function renderPages() {
 }
 function openBook(key, start = 0) {
   sequence++;
-  ({ pages, contents } = chapters(key));
-  $('#contents').hidden = !contents.length;
-  chapter.replaceChildren(
-    ...contents.map(
-      ({ venue, name, id, first, end }) =>
-        new Option(venue + ' · ' + name + '  (' + (first + 1) + '–' + end + ')', id),
-    ),
-  );
-  if (contents.length) {
-    // Links identify a paper by name. Mia returns its index in the publication list.
-    const paper =
-      typeof start === 'string' ? contents.find((entry) => entry.id === start) : contents[start];
-    start = paper?.first ?? 0;
-  }
+  pages = chapters(key);
   page = start - (start % spread());
   $('#volume').textContent = topics[key][0];
 
@@ -218,21 +192,10 @@ function openBook(key, start = 0) {
   setView('book', key);
   renderPages();
   $('#left').focus({ preventScroll: true });
-  if (!contents.length) history.replaceState(null, '', '#' + key);
+  history.replaceState(null, '', '#' + key);
 }
-chapter.onchange = () => {
-  const entry = contents.find((item) => item.id === chapter.value);
-  if (entry) {
-    moveTo(entry.first);
-    $('#left').focus({ preventScroll: true });
-  }
-};
 function turn(direction) {
-  moveTo(page + direction * spread());
-}
-function moveTo(next) {
-  if (next === page) return;
-  const direction = Math.sign(next - page);
+  const next = page + direction * spread();
   if (next < 0) return;
   if (next >= pages.length) return goBack();
   const leaf = $('#leaf');
@@ -342,12 +305,11 @@ document.addEventListener('click', (event) => {
   else visit('reception', key);
 });
 document.addEventListener('keydown', (event) => {
-  if (document.querySelector('dialog[open]') || event.target === chapter) return;
   if (event.key === 'Escape') goBack();
   if (view === 'book' && event.key === 'ArrowRight') turn(1);
   if (view === 'book' && event.key === 'ArrowLeft') turn(-1);
 });
-narrow.addEventListener('change', () => {
+window.addEventListener('resize', () => {
   if (view === 'book') {
     page -= page % spread();
     renderPages();
@@ -356,9 +318,6 @@ narrow.addEventListener('change', () => {
 function route() {
   if (sending) return;
   const key = location.hash.slice(1);
-  if (key === 'media') return openMedia();
-  document.querySelector('#media-viewer[open]')?.close();
-  if (key.startsWith('publications/')) return visit('reception', 'publications', key.split('/')[1], true);
   if (key === 'talk') visit('reception');
   else if (key === 'experience') visit('reception', 'about', 2);
   else if (key === 'workshop') visit('reception', 'teaching');
@@ -368,7 +327,7 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=13');
+  const { createWorld } = await import('./world.js?v=12');
   world = await createWorld(stage, (key) => {
     if (key === 'cartographer') return visit('projects', null, 0, true);
     if (key === 'take') $('#choices button')?.click();

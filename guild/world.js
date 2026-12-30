@@ -1,4 +1,4 @@
-import { performanceAt, drawActor, pickupSeconds, artwork, conversation } from './receptionist.js?v=11';
+import { performanceAt, drawActor, pickupSeconds, artwork, conversation } from './receptionist.js?v=10';
 import { outside, visitors, atNoticeboard, atMap, mapTable } from './visitors.js?v=3';
 const W = 1672,
   H = 941,
@@ -241,7 +241,7 @@ export async function createWorld(stage, choose) {
     const pose =
       now < at
         ? conversation('lookup', (now - prior) / 1000, t)
-        : conversation(phase, phase === 'greeting' ? mood.currentTime : (now - at) / 1000, t, mood);
+        : conversation(phase, (now - at) / 1000, t, mood);
     if (pose && art[pose.sheet]) return pose;
   }
   paint('desk')

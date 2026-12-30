@@ -11,7 +11,7 @@
 }
 .chat #speech {
   font:
-    600 clamp(20px, 2.15vw, 28px)/1.2 Guild,
+    600 clamp(20px, 2.4vw, 32px)/1.16 Guild,
     Georgia,
     serif;
 }
@@ -29,42 +29,36 @@
 .chat:has(#mia-log:not([hidden])) #speaker {
   display: none;
 }
-#voice-greeting {
-  display: inline-flex;
-  vertical-align: middle;
+#voice-cast {
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6em;
-  min-height: 32px;
-  margin-left: 1em;
-  padding: 0.3em 0.85em;
-  border-radius: 20px;
+  gap: 8px;
+  color: #f6dfb5;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  margin: 0.55em auto;
+}
+#voice-cast button {
+  width: 32px;
+  height: 32px;
   border: 1px solid #e7bf7b99;
-  color: #ffe7b6;
-  background: #162a2be6;
+  background: #172e2ef0;
+  color: #f5e0b8;
+  border-radius: 50%;
   font:
-    500 13px/1.2 system-ui,
-    sans-serif;
+    600 18px Guild,
+    Georgia,
+    serif;
 }
-#voice-greeting::before {
-  content: '';
-  border: 0.38em solid transparent;
-  border-left: 0.6em solid currentColor;
-  border-right: 0;
-}
-#voice-greeting:hover,
-#voice-greeting[aria-pressed='true'] {
-  color: #291808;
+#voice-cast button:hover,
+#voice-cast button[aria-pressed='true'] {
   background: var(--chat-gold);
+  color: #251b10;
 }
-#voice-greeting[aria-pressed='true']::before {
-  border: 0;
-  width: 0.62em;
-  height: 0.62em;
-  background: currentColor;
-}
-.chat #speech {
-  max-width: 34em;
+#voice-cast button:disabled {
+  opacity: 0.46;
+  cursor: wait;
 }
 #mia-log {
   margin: 0.45em 0 0.8em;
@@ -218,7 +212,7 @@
   }
   .chat #choices {
     display: grid;
-    grid-template-columns: repeat(4, auto);
+    grid-template-columns: repeat(3, 1fr);
     gap: 0;
   }
   #dialogue.chat #choices button {
@@ -242,7 +236,7 @@
     padding-block: 12px 6px;
     max-height: 72dvh;
   }
-  #dialogue.chat:has(#ask:focus) :is(#choices, #voice-greeting) {
+  #dialogue.chat:has(#ask:focus) :is(#choices, #voice-cast) {
     display: none;
   }
   #mia-log {
@@ -256,19 +250,5 @@
   }
   .chat #speech {
     font-size: 18px;
-  }
-}
-
-@media (max-width: 580px) {
-  .chat #speaker {
-    letter-spacing: 0.07em;
-    font-size: 11px;
-  }
-  #voice-greeting {
-    font-size: 12px;
-    margin-left: 0.6em;
-  }
-  #dialogue.chat #choices button {
-    font-size: clamp(14px, 4vw, 16px);
   }
 }
