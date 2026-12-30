@@ -98,43 +98,17 @@ function shelf(g) {
   stacks(g, 0, 2.9, 0, 3);
 }
 function windowScene(g) {
-  const sky = texture(1024, 1024, (ctx, w, h) => {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    ['#081137', '#173d76', '#4784ae', '#ffae89', '#803a75'].forEach((c, i) => grad.addColorStop(i / 4, c));
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 450; i++) {
-      ctx.fillStyle = '#ffffea';
-      ctx.beginPath();
-      ctx.arc(rand() * w, rand() * 750, rand() * 2, 0, pi * 2);
-      ctx.fill();
-    }
-    ctx.fillStyle = '#fff6ca';
-    ctx.shadowColor = '#c9f5ff';
-    ctx.shadowBlur = 54;
-    ctx.beginPath();
-    ctx.arc(724, 318, 72, 0, pi * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    for (let j = 0; j < 3; j++) {
-      ctx.fillStyle = ['#546093', '#393b68', '#212440'][j];
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      for (let x = 0; x <= w + 40; x += 36)
-        ctx.lineTo(x, 600 + j * 110 + 78 * sin(x * 0.016 + j) + 70 * rand());
-      ctx.lineTo(w, h);
-      ctx.fill();
-    }
+  const sky = texture(1536, 1024, (ctx) => {
+    ctx.fillStyle = '#1e365e';
+    ctx.fillRect(0, 0, 1536, 1024);
+    const art = new Image();
+    art.onload = () => {
+      ctx.drawImage(art, 0, 0);
+      sky.needsUpdate = true;
+    };
+    art.src = new URL('./castle.webp', import.meta.url);
   });
-  picture(g, sky, 0, 2.65, -3.65, 6.4, 5.9, false);
-  for (let i = 0; i < 26; i++) {
-    const x = rand() * 5 - 2.5,
-      h = rand() * 0.75 + 1.05 + (i % 4 === 0 ? 0.66 : 0);
-    const z = -3.4 + rand() * 0.52;
-    cyl(g, 0x344261, x, h / 2, z, 0.127, 0.16, h, 8);
-    cyl(g, 0x172441, x, h + 0.23, z, 0, 0.17, 0.46, 8);
-    for (let y = 0.7; y < h; y += 0.24) box(g, light, x, y, z + 0.136, 0.045, 0.093, 0.016);
-  }
+  picture(g, sky, 0, 2.3, -3.65, 6.84, 4.56, false);
   for (let i = -3; i <= 3; i++) box(g, walnut, i * 0.52, 2.35, -2.35, 0.061, 4.7, 0.09);
   for (let y of [1.15, 2.72, 3.83]) box(g, oak, 0, y, -2.35, 3.9, 0.072, 0.1);
   for (const r of [1.79, 1.9, 2.04]) {

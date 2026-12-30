@@ -1,13 +1,13 @@
 import { T, pi, v, sin, cos, rand } from './atelier.js';
-import { room } from './room.js';
-import { receptionist } from './mira.js';
-import { props } from './props.js';
+import { room } from './room.js?v=4';
+import { receptionist } from './mira.js?v=4';
+import { props } from './props.js?v=4';
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const ease = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 const phase = (t, a, b) => ease((t - a) / (b - a));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-export function createWorld(stage, select) {
+export async function createWorld(stage, select) {
   const canvas = stage.querySelector('canvas');
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -40,8 +40,9 @@ export function createWorld(stage, select) {
     scene.add(lamp);
   }
   const hall = room(scene);
-  const mira = receptionist(scene);
+  const mira = await receptionist(scene);
   const { books, sheet, nib, seal, inscribe, reveal, wax, fold } = props(scene);
+  const binding = (topic) => (['experience', 'news', 'about'].includes(topic) ? 0 : 1);
   scene.traverse((m) => {
     if (!m.isMesh || m.material.transparent || m.material.isMeshBasicMaterial) return;
     m.receiveShadow = true;
@@ -155,11 +156,16 @@ export function createWorld(stage, select) {
       if (key) select(key);
     }
   };
-  function set(next, where, topic) {
+  function set(next, where, topic, title) {
     wave = next === 'talk' && mode === 'zoom';
     mode = next;
     station = where === 'contact' ? 'reception' : where;
     if (topic) key = topic;
+    if (next === 'hall' || next === 'talk') {
+      books[0].label('Profile');
+      books[1].label('Workshop');
+    }
+    if (title && key !== 'contact') books[binding(key)].label(title);
     start = performance.now();
     canvas.style.cursor = mode === 'hall' ? 'grab' : mode === 'offer' ? 'pointer' : 'default';
     if (mode === 'hall') {
@@ -183,7 +189,7 @@ export function createWorld(stage, select) {
     const atDesk = station === 'reception';
     const active = reading || (atDesk && (fetching || writing));
     const stationery = key === 'contact';
-    const index = ['experience', 'news', 'about'].includes(key) ? 0 : 1;
+    const index = binding(key);
     const side = index ? 1 : -1;
     const mobile = camera.aspect < 1;
     const damp = (from, to, rate) => from + (to - from) * a(rate);
@@ -200,12 +206,12 @@ export function createWorld(stage, select) {
     const stamp = phase(write, 1.52, 2.03) * (1 - phase(write, 2.28, 2.71));
     const show = phase(write, 2.4, 3.15);
     const pen = phase(write, 0, 0.4) * (1 - phase(write, 1.1, 1.59));
-    const hands = [v(-0.235, 1.068, -0.023), v(0.235, 1.068, -0.023)],
+    const hands = [v(-0.19, 1.104, -0.023), v(0.19, 1.104, -0.023)],
       grips = [0, 0];
     const lean = v(),
       look = v(pointerX * 0.27, pointerY * -0.144);
     const gesture = atDesk && wave ? sin(pi * clamp(elapsed / 1.48)) : 0;
-    hands[1].lerp(v(0.44 + 0.088 * sin(elapsed * 14), 1.766, 0.026), gesture);
+    hands[1].lerp(v(0.397 + 0.067 * sin(elapsed * 14), 1.804, -0.159), gesture);
     grips[1] = gesture;
     for (let i = 0; i < 2; i++) {
       const { root, cover, shade } = books[i],
@@ -216,10 +222,10 @@ export function createWorld(stage, select) {
       cover.rotation.z = 0;
       if (moving) {
         root.position.x = s * 0.76 * (1 - deliver) + 0.209 * open;
-        root.position.y += lift * (0.193 + 0.128 * sin(pi * deliver)) * (1 - open);
+        root.position.y += lift * (0.227 + 0.128 * sin(pi * deliver)) * (1 - open);
         root.position.z += 0.55 * deliver - 0.12 * open;
         root.rotation.set(
-          0.7 * deliver * (1 - open),
+          0.66 * deliver * (1 - open),
           -s * 0.09 * (1 - deliver),
           s * 0.12 * sin(pi * deliver),
         );
@@ -227,16 +233,16 @@ export function createWorld(stage, select) {
         for (let j = 0; j < 2; j++) {
           const hand = hands[j],
             strength = (i === j ? grip : phase(deliver, 0.32, 0.88)) * (1 - phase(open, 0, 0.7));
-          const handle = v((j ? 1 : -1) * 0.26, 0.084, 0.058)
+          const handle = v((j ? 1 : -1) * 0.248, 0.088, 0.066)
             .applyEuler(root.rotation)
             .add(root.position);
           hand.lerp(handle, strength);
           grips[j] = strength;
         }
         lean.set(
-          s * 0.29 * reach,
+          s * 0.34 * reach,
           0.085 * reach + 0.097 * open,
-          0.064 * reach + 0.228 * deliver * (1 - open),
+          0.064 * reach + 0.241 * deliver * (1 - open),
         );
         look.lerp(v(0.85 * s * reach, 0.36 * reach + 0.22 * open), phase(carry, 0, 0.18));
       }
@@ -295,7 +301,7 @@ export function createWorld(stage, select) {
     const speech = ['talk', 'fetch', 'offer', 'writing', 'sealed'].includes(mode)
       ? 1 - phase(elapsed, 0.56, 1.64)
       : 0;
-    mira(t, look, lean, hands, grips, speech, show);
+    mira(t, look, lean, hands, grips, speech, show, gesture);
     hall.tick(t);
     dust.position.y = 0.14 * sin(t * 0.54);
     dust.position.x = 0.15 * cos(t * 0.38);
@@ -314,13 +320,13 @@ export function createWorld(stage, select) {
         0,
         mobile ? 54 : 44,
       ],
-      reception: [x * 0.076, 1.772 + y * 0.043, 2.46, 0, 1.483, -0.17, mobile ? 62 : 43],
+      reception: [x * 0.076, 1.764 + y * 0.033, 2.241, 0, 1.437, -0.17, mobile ? 52 : 38],
       news: [-2.25, 1.75, 2.86, -3.39, 1.46, 0.58, mobile ? 81 : 51],
       publications: [-2.02, 1.86, 1.12, -2.635, 1.55, -1.48, mobile ? 71 : 49],
       workshop: [2.5, 1.95, 1.98, 3.21, 1.58, 0, mobile ? 63 : 44],
       projects: [2.87, 2.68, 2.85, 2.8, 0.8, 1.935, mobile ? 81 : 45],
       reading: [0, 2.01, 0.231, 0, 1, 0.205, mobile ? 63 : 44],
-      writing: [0.47, 2.19, 1.47, 0, 1.19, 0.07, mobile ? 61 : 47],
+      writing: [0.49, 2.26, 1.61, 0, 1.302, 0.07, mobile ? 61 : 47],
     };
     const shot =
       shots[
@@ -330,7 +336,7 @@ export function createWorld(stage, select) {
       shot[0] += 0.29 * side * reach;
       shot[3] += 0.37 * side * reach;
       shot[4] -= 0.066 * reach;
-      if (mobile) shot[6] += 12;
+      shot[6] += mobile ? 12 : 3;
     }
     const smoothing = a(reading ? 4.6 : 4.9);
     camera.position.lerp(v(...shot.slice(0, 3)), smoothing);

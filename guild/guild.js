@@ -80,7 +80,7 @@ function setView(next, topic) {
   dialogue.hidden = !['talk', 'fetch', 'offer', 'sealed', 'writing'].includes(next);
   reader.hidden = next !== 'book';
   letter.hidden = next !== 'letter';
-  world?.set(next, station, topic);
+  world?.set(next, station, topic, titles[topic]);
   if (next !== 'book') $('#leaf').hidden = true;
 }
 
@@ -110,7 +110,7 @@ function talk() {
     publications: [['Browse papers', () => openBook('publications')]],
     projects: [
       ['Moonshot', () => openBook('projects')],
-      ['CREST', () => openBook('projects', 2)],
+      ['CREST', () => openBook('projects', narrow.matches ? 1 : 0)],
     ],
     workshop: [
       ['Open field notes', () => openBook('workshop')],
@@ -165,10 +165,28 @@ function goBack() {
   if (view === 'talk' || view === 'zoom') returnToHall();
   else talk();
 }
-function pageMarkup(heading, text) {
-  return '<h2>' + heading + '</h2>' + text;
+const plates = {
+  kyoto: [0, 'Kyoto campus in autumn'],
+  teaching: [1, 'Learning how robots move'],
+  public: [2, 'Sharing a street with a robot'],
+  avatar: [3, 'Remote interaction through an avatar'],
+  conference: [4, 'A human–robot interaction session'],
+  depth: [5, 'Sensing a person in depth'],
+  stop: [6, 'An unexpected stop'],
+  path: [7, 'Signalling a change of direction'],
+  campus: [8, 'Navigation on a university campus'],
+  notes: [9, 'Sketches from the workshop'],
+  vision: [10, 'Connecting language and vision'],
+  social: [11, 'Meeting a robot in a shopping arcade'],
+};
+function illustration(name) {
+  const [id, caption] = plates[name];
+  const pos = (id % 2) * 100 + '% ' + Math.floor((id % 6) / 2) * 50 + '%';
+  return `<figure class="study"><div role="img" aria-label="${caption}" style="background-image:url('${id < 6 ? 'folio' : 'field'}.webp');background-position:${pos}"></div><figcaption>Illustration · ${caption}</figcaption></figure>`;
 }
-
+function section(title, plate, body) {
+  return illustration(plate) + '<h2>' + title + '</h2>' + body;
+}
 function chapters(key) {
   const profile = materials('about').querySelectorAll('p');
   const teaching = materials('workshop').querySelector('.two-column');
@@ -177,55 +195,84 @@ function chapters(key) {
   switch (key) {
     case 'about':
       return [
-        pageMarkup(
-          'Kanghui Du',
-          '<img class="portrait" src="../personal photo.jpg" alt="Kanghui Du">' + profile[0].outerHTML,
+        '<div class="author"><img class="portrait" src="../personal photo.jpg" alt="Kanghui Du"><div><span class="tag">Kyoto University</span><h2>Kanghui Du</h2><em>Human–Robot Interaction</em></div></div>' +
+          profile[0].outerHTML +
+          '<button data-open="experience">Education & experience</button>',
+        section(
+          'In the field',
+          'public',
+          '<p>I study how robots communicate with people through motion. What should a robot do when someone blocks its path? How can it make a sudden stop easier to understand?</p><p>My work combines field experiments with studies of human behavior.</p><button data-open="publications">Read the papers</button>',
         ),
-        pageMarkup('Background', profile[1].outerHTML + profile[2].outerHTML),
-        pageMarkup('Research projects', profile[3].outerHTML),
-        pageMarkup(
+        section(
+          'Research projects',
+          'avatar',
+          '<p>At Kyoto University’s HRI Lab, I have contributed to two JST projects. Moonshot explores participation through cybernetic avatars. CREST focuses on how people and robots share urban spaces.</p><button data-open="projects">Projects & funding</button>',
+        ),
+        section(
           'Contact',
+          'notes',
           materials('contact').querySelector('.section-body').innerHTML +
             '<button data-open="contact">Write a letter</button>',
         ),
       ];
     case 'experience':
       return [
-        pageMarkup(
-          'Kyoto University',
-          '<p>Postdoctoral researcher in human–robot interaction.</p>' + profile[1].outerHTML,
+        section('Education', 'kyoto', profile[1].outerHTML),
+        section(
+          'Research experience',
+          'vision',
+          '<p>I am a postdoctoral researcher at Kyoto University.</p>' + profile[2].outerHTML,
         ),
-        pageMarkup('In the field', profile[2].outerHTML),
-        pageMarkup('Teaching', teaching.children[0].innerHTML),
-        teaching.children[1].innerHTML,
+        section('Teaching', 'teaching', teaching.children[0].innerHTML),
+        illustration('notes') + teaching.children[1].innerHTML,
       ];
     case 'projects':
-      return Array.from(projects).flatMap((project, i) => [
-        project.innerHTML,
-        pageMarkup(
-          i ? 'CREST' : 'Moonshot Goal 1',
-          '<p>' + funding[i].outerHTML + '</p><p>' + funding[i + 2].outerHTML + '</p>',
-        ),
-      ]);
+      return Array.from(projects, (project, i) => {
+        const copy = project.cloneNode(true);
+        copy.querySelector('a').textContent = 'Project overview';
+        const source = funding[i + 2].cloneNode(true);
+        source.textContent = 'JST funding report ↗';
+        const amount = i ? '¥289 million' : '¥9.08 billion';
+        const period = i
+          ? 'Total project funding'
+          : 'Total commissioned research funding · First five years';
+        return (
+          illustration(i ? 'social' : 'avatar') +
+          copy.innerHTML +
+          `<div class="funding"><strong>${amount}</strong><small>${period}</small>${source.outerHTML}</div>`
+        );
+      });
     case 'workshop':
       return Array.from(materials('workshop').querySelectorAll('article'))
         .slice(0, 2)
-        .map((section) => section.innerHTML)
-        .concat(chapters('publications').slice(0, 2));
+        .map((entry, i) => illustration(i ? 'path' : 'vision') + entry.innerHTML);
     case 'publications':
-      return Array.from(materials(key).querySelectorAll('li')).map((paper) => paper.innerHTML);
+      return Array.from(materials(key).querySelectorAll('li'), (paper, i) => {
+        const item = paper.cloneNode(true);
+        const abstract = item.querySelector('.abstract');
+        const link = item.querySelector('a');
+        if (link) {
+          const wrapper = link.parentElement;
+          link.className = 'paper-link';
+          item.querySelector('h2').after(link);
+          if (!wrapper.textContent.trim()) wrapper.remove();
+        }
+        item.querySelector('.citation').before(abstract);
+        return illustration(['stop', 'path', 'depth', 'campus'][i]) + item.innerHTML;
+      });
     case 'news': {
       const items = [...materials(key).querySelectorAll('article')];
-      const groups = [
-        [0, 2],
-        [2, 3],
-        [3, 5],
-        [5, 7],
-        [7, 9],
-      ];
-      return groups.map(([start, end]) =>
-        pageMarkup(
-          'Dispatches',
+      return [
+        [0, 2, 'notes', 'Academic service'],
+        [2, 3, 'conference', 'FAIR plus 2026'],
+        [3, 5, 'stop', 'HRI 2025 & graduation'],
+        [5, 6, 'avatar', 'Moonshot 2025'],
+        [6, 8, 'vision', 'Research appointments'],
+        [8, 9, 'kyoto', 'Japanese proficiency'],
+      ].map(([start, end, plate, title]) =>
+        section(
+          title,
+          plate,
           items
             .slice(start, end)
             .map((item) => item.outerHTML)
@@ -377,8 +424,8 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js');
-  world = createWorld(stage, (key) => {
+  const { createWorld } = await import('./world.js?v=4');
+  world = await createWorld(stage, (key) => {
     if (key === 'take') $('#choices button')?.click();
     else if (view === 'talk') {
       const action = [...$('#choices').children].find((button) => button.textContent === key);

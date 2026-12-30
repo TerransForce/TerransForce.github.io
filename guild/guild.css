@@ -629,3 +629,105 @@ noscript {
     transition: none !important;
   }
 }
+/* Illustrated folios */
+#book {
+  width: min(1110px, 100%, 164dvh);
+  height: min(100%, 800px);
+  grid-template-rows: minmax(0, 1fr);
+}
+.page {
+  padding: clamp(17px, 1.5vw, 32px) clamp(20px, 2.45vw, 44px);
+  line-height: 1.43;
+}
+.page h2,
+.page h3 {
+  font-size: clamp(22px, 1.79vw, 32px);
+  color: #4a271b;
+  margin-bottom: 0.46em;
+}
+.page p,
+.page article {
+  margin-bottom: 0.64em;
+}
+.study {
+  margin: 0 0 0.62rem;
+}
+.study div {
+  width: 100%;
+  aspect-ratio: 2.28;
+  background-size: 202% 305%;
+  border: 3px solid #fff1d6;
+  box-shadow: 0 1px 4px #3b1a0e55;
+  outline: 1px solid #a673425c;
+  outline-offset: -4px;
+}
+.study figcaption {
+  font:
+    italic 13px/1.4 Georgia,
+    serif;
+  text-align: center;
+  margin-top: 0.34em;
+  color: #715236;
+}
+.page .tag,
+.page time {
+  margin: 0 0 0.3em;
+  font-size: 13px;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+.page .citation {
+  font-size: 13px;
+  border-top: 1px solid #a58b6266;
+  padding-top: 0.55em;
+}
+.page .paper-link {
+  display: inline-block;
+  margin: 0 0 0.58em;
+  font-weight: 600;
+}
+.page .funding {
+  margin-top: 0.38em;
+  padding: 0.38em 0 0;
+  border-top: 1px solid #a58b6266;
+}
+.funding strong,
+.funding small {
+  display: block;
+}
+.funding strong {
+  font-weight: normal;
+  color: #844225;
+  font-size: 1.44em;
+}
+.funding small {
+  margin-bottom: 0.3em;
+}
+.author {
+  display: flex;
+  align-items: center;
+  gap: 1.15em;
+  margin: 0.5em 0 1.4em;
+  border-bottom: 1px solid #a58b6266;
+  padding-bottom: 1.25em;
+}
+.author h2 {
+  font-size: clamp(27px, 2.46vw, 39px);
+  margin-bottom: 0.13em;
+}
+.author .portrait {
+  max-height: 26dvh;
+  margin: 0;
+}
+.page button {
+  margin-top: 0.43em;
+}
+
+#dialogue {
+  padding-top: 36px;
+}
+@media (max-width: 760px) {
+  #book {
+    width: min(550px, 100%);
+  }
+}

@@ -34,10 +34,46 @@ function volume(scene, color) {
     box(cover, gold, 0.216 + s * 0.19, 0.012, 0, 0.007, 0.003, 0.49);
     box(cover, gold, 0.216, 0.012, s * 0.24, 0.39, 0.003, 0.007);
   }
-  star(cover, 0.216, 0.016, 0, 0.158).rotation.x = -pi / 2;
+  star(cover, 0.216, 0.016, -0.052, 0.112).rotation.x = -pi / 2;
+  const foil = texture(768, 960, () => {});
+  const coverArt = picture(cover, foil, 0.216, 0.015, 0, 0.368, 0.462, false);
+  coverArt.rotation.x = -pi / 2;
+  function label(title) {
+    const c = foil.image.getContext('2d');
+    c.clearRect(0, 0, 768, 960);
+    c.strokeStyle = '#ecc478';
+    c.lineWidth = 3;
+    c.fillStyle = '#ffe1a4';
+    c.textAlign = 'center';
+    c.font = '31px Georgia,serif';
+    c.fillText('K A N G H U I   D U', 384, 106);
+    c.font = 'small-caps 82px Georgia,serif';
+    c.fillText(title, 384, 751, 668);
+    for (const x of [0, 768])
+      for (const y of [0, 960]) {
+        c.save();
+        c.translate(x, y);
+        c.scale(x ? -1 : 1, y ? -1 : 1);
+        c.beginPath();
+        c.moveTo(0, 158);
+        c.quadraticCurveTo(14, 40, 103, 30);
+        c.bezierCurveTo(150, 26, 128, 96, 91, 61);
+        c.quadraticCurveTo(55, 24, 12, 124);
+        c.moveTo(28, 0);
+        c.bezierCurveTo(33, 75, 105, 75, 130, 0);
+        c.stroke();
+        c.restore();
+      }
+    c.beginPath();
+    c.moveTo(195, 805);
+    c.lineTo(573, 805);
+    c.stroke();
+    c.fillText('✧', 384, 894);
+    foil.needsUpdate = true;
+  }
   box(cover, paper, 0.216, -0.012, 0, 0.419, 0.005, 0.52);
   batch(cover);
-  return { root, cover, shade: shadow(scene, 0, 1, 0, 0.86, 0.86) };
+  return { root, cover, label, shade: shadow(scene, 0, 1, 0, 0.86, 0.86) };
 }
 
 export function props(scene) {
