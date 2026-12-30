@@ -1,7 +1,7 @@
 import { chapters } from './chapters.js?v=9';
 import { deliver, notices } from './letter.js?v=9';
 import './sound.js?v=9';
-import { connectMia } from './mia.js?v=1';
+import { connectMia } from './mia.js?v=2';
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const hall = $('#hall');
@@ -115,7 +115,7 @@ function talk() {
   (chat.visible() ? dialogue : $('#choices button')).focus({ preventScroll: true });
 }
 
-async function visit(key, request, startPage = 0) {
+async function visit(key, request, startPage = 0, direct = false) {
   if (sending) return;
   const id = ++sequence;
   if (view === 'hall') returnFocus = document.activeElement;
@@ -124,6 +124,7 @@ async function visit(key, request, startPage = 0) {
   setView('zoom');
   $('#back').focus({ preventScroll: true });
   if (world && !(await waitFor(id, 850))) return;
+  if (direct) return read(key, startPage);
   if (request) return retrieve(request, false, startPage);
   talk();
 }
@@ -300,7 +301,7 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-open]');
   if (!button) return;
   const key = button.dataset.open;
-  if (button.classList.contains('spot')) visit(key);
+  if (button.classList.contains('spot')) visit(key, null, 0, key === 'projects');
   else visit('reception', key);
 });
 document.addEventListener('keydown', (event) => {
@@ -326,8 +327,9 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=11');
+  const { createWorld } = await import('./world.js?v=12');
   world = await createWorld(stage, (key) => {
+    if (key === 'cartographer') return visit('projects', null, 0, true);
     if (key === 'take') $('#choices button')?.click();
     else if (key === 'takeChat') chat.take();
     else if (view === 'talk') {

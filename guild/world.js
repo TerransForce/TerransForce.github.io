@@ -1,5 +1,5 @@
 import { performanceAt, drawActor, pickupSeconds, artwork, conversation } from './receptionist.js?v=10';
-import { outside, visitors, atNoticeboard } from './visitors.js?v=2';
+import { outside, visitors, atNoticeboard, atMap, mapTable } from './visitors.js?v=3';
 const W = 1672,
   H = 941,
   center = 836,
@@ -16,15 +16,15 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const locations = {
   reception: [center, 610],
   news: [125, 413],
-  publications: [315, 369],
-  teaching: [1510, 454],
-  projects: [1130, 596],
+  publications: [338, 256],
+  teaching: [1520, 243],
+  projects: [1118, 590],
 };
 const closeups = {
   news: [160, 380, 2.05],
   publications: [319, 359, 2.1],
   teaching: [1493, 401, 2.45],
-  projects: [1440, 791, 2.02],
+  projects: [1390, 660, 2.02],
 };
 async function paint(name) {
   const img = new Image();
@@ -210,11 +210,8 @@ export async function createWorld(stage, choose) {
   let nextFlyer = 0;
   function loadHall() {
     load('reader').then(refresh);
-    if (!reduced.matches) {
-      load('sky');
-      load('travellers');
-      load('guests');
-    }
+    load('cartographer').then(refresh);
+    if (!reduced.matches) load('sky');
     refresh();
   }
   function react(phase, mood) {
@@ -353,8 +350,9 @@ export async function createWorld(stage, choose) {
       [1538, 127],
       [1291, 488],
       [835, 691],
-      [1598, 789],
+      [1584, 661],
     ]) {
+      if (camera.hall > 0.5 && x === 1291) continue;
       c.globalAlpha = 0.63 * Math.max(0, Math.cos(1.6 * t + x)) ** 12;
       glow(c, x, y, 19, 19, '#ffbb34');
       glow(c, x, y, 2, 11, '#fffccc');
@@ -389,14 +387,22 @@ export async function createWorld(stage, choose) {
     lookX = mix(lookX, still() ? 0 : mouseX, follow);
     lookY = mix(lookY, still() ? 0 : mouseY, follow);
     // Keep the held volume in her hands as the camera moves into it.
-    if (!isDesk() || !actor) {
+    const updateActor = !isDesk() || !actor;
+    if (updateActor) {
       actor =
         speaking(now, t) || performanceAt(mode, topic, age, t, lookX, (now - greeting) / 1000, still());
       if (!art[actor.sheet]) actor = performanceAt('hall', null, 0, t, 0, 3, true);
+    }
+    camera = move(now);
+    if (updateActor) {
       // Fit the character independently of the hall's cover crop on narrow screens.
       // The lower dialogue can leave less than one portrait's height in landscape.
       const available = mode === 'talk' && station === 'reception' ? height - dialogHeight - 12 : Infinity;
-      const fit = Math.min(1, width / (base * 380), Math.max(0.4, available / (base * 372)));
+      const fit = Math.min(
+        1 - 0.2 * camera.hall,
+        width / (base * 380),
+        Math.max(0.4, available / (base * 372)),
+      );
       if (fit < 1) {
         const edge = ['wave', 'ponder', 'reply'].includes(actor.sheet) ? 551 : 533;
         actor.q *= fit;
@@ -409,7 +415,6 @@ export async function createWorld(stage, choose) {
         }
       }
     }
-    camera = move(now);
     const { s, l, b, reading } = camera;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.imageSmoothingQuality = 'medium';
@@ -468,11 +473,12 @@ export async function createWorld(stage, choose) {
         c.drawImage(salon, 0, 0, W, H);
         c.restore();
       }
+      mapTable(c, salon);
       // Fade nearby visitors out as the camera moves past them to a close-up.
       if (camera.hall > 0.5) {
         c.save();
         c.globalAlpha = smooth((camera.hall - 0.5) * 2);
-        visitors(c, art, reduced.matches ? 0 : hallTime, salon);
+        visitors(c, art, reduced.matches ? 0 : hallTime);
         c.restore();
       }
       lighting(t, l, b, s);
@@ -531,7 +537,10 @@ export async function createWorld(stage, choose) {
       return mode === 'talk' ? 'takeChat' : 'take';
     const x = (e.clientX - camera.l) / camera.s,
       y = (e.clientY - camera.b) / camera.s;
-    if (mode === 'hall' && camera.hall > 0.75 && art.reader && atNoticeboard(x, y)) return 'news';
+    if (mode === 'hall' && camera.hall > 0.75) {
+      if (art.reader && atNoticeboard(x, y)) return 'news';
+      if (art.cartographer && atMap(x, y)) return 'cartographer';
+    }
     if (
       !reduced.matches &&
       !flyby &&
@@ -581,7 +590,10 @@ export async function createWorld(stage, choose) {
       if (mode === 'hall' && drag.moved) {
         const mx = (W * base - width) / 2,
           my = (H * base - height) / 2;
-        panX = clamp(drag.panX + dx, -mx, mx);
+        // Stop a little before the east wall so the pointing hand is visible
+        // even on a narrow phone. The entire map is reachable in its close-up.
+        const east = Math.min(mx, (1376 - center) * base);
+        panX = clamp(drag.panX + dx, -east, mx);
         panY = clamp(drag.panY + dy, -my, my);
         canvas.style.cursor = 'grabbing';
         refresh();
@@ -592,6 +604,7 @@ export async function createWorld(stage, choose) {
     mouseY = (e.clientY / height) * 2 - 1;
     const previousHover = hover;
     hover = pick(e);
+    if (hover === 'cartographer') hover = 'projects';
     if (
       mode === 'hall' &&
       hover === 'reception' &&

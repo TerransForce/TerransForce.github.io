@@ -62,7 +62,7 @@
 }
 #mia-log {
   margin: 0.45em 0 0.8em;
-  max-height: min(22dvh, 245px);
+  max-height: min(26dvh, 265px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -94,6 +94,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px 18px;
+}
+#mia-log article small {
+  color: #d3c8a8;
+  font-size: 0.84em;
+  align-self: center;
 }
 #mia-log a,
 #mia-log button,
@@ -193,7 +198,7 @@
   }
   #mia-log {
     font-size: 14px;
-    max-height: 22dvh;
+    max-height: 27dvh;
   }
   #mia-question button {
     font-size: 17px;
@@ -220,7 +225,7 @@
   }
   #mia-log {
     margin-top: 0;
-    max-height: 20dvh;
+    max-height: 24dvh;
   }
   #dialogue.chat #choices button {
     padding-block: 5px;

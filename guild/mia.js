@@ -1,4 +1,4 @@
-import { browse } from './archive.js?v=1';
+import { browse } from './archive.js?v=2';
 // Public visitors can search the portfolio offline until there is a verified HTTPS relay.
 const publicChat = '';
 const local = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8786';
@@ -35,9 +35,14 @@ export function connectMia(open, react) {
   const cast = document.getElementById('voice-cast');
   const info = document.querySelector('#mia-info span');
   if (!endpoint) info.textContent = 'Quick answers from the portfolio · Your questions stay in this tab.';
+  if (local) {
+    info.textContent = 'Local preview · Conversation notes and public profile';
+    field.placeholder = '他是个怎样的人？';
+  }
   const track = document.getElementById('score');
   let voice, item;
   let topics = [];
+  let memoryTopic;
   let pending;
   const visible = () => !box.hidden;
   function stopVoice() {
@@ -79,12 +84,18 @@ export function connectMia(open, react) {
     send.disabled = value;
     for (const b of cast.querySelectorAll('button')) b.disabled = value;
   }
+  // Reflow can move the latest answer when the screen rotates or a keyboard opens.
+  function showLatest() {
+    if (!visible() || !log.lastElementChild) return;
+    log.scrollTop = log.lastElementChild.offsetTop - log.firstElementChild.offsetTop;
+  }
+  new ResizeObserver(showLatest).observe(log);
   function layout() {
     const empty = !log.childElementCount;
     log.hidden = clear.hidden = empty;
     cast.hidden = !local || !empty;
     document.getElementById('speech').hidden = visible() && !empty;
-    if (!empty) log.scrollTop = log.lastElementChild.offsetTop - log.firstElementChild.offsetTop;
+    if (!empty) showLatest();
   }
   function reset() {
     pending?.abort();
@@ -96,6 +107,7 @@ export function connectMia(open, react) {
     log.replaceChildren();
     field.value = '';
     topics = [];
+    memoryTopic = undefined;
     layout();
     field.focus({ preventScroll: true });
   }
@@ -147,10 +159,34 @@ export function connectMia(open, react) {
   clear.onclick = reset;
   function showReply(turn, data) {
     row(turn, 'Mia', data.answer);
+    const note = local && data.memory;
+    memoryTopic = note ? note.topic : undefined;
+    if (note) {
+      const meta = document.createElement('div');
+      const origin = document.createElement('small');
+      origin.textContent = note.label;
+      meta.append(origin);
+      if (note.suggestion) {
+        const follow = document.createElement('button');
+        follow.type = 'button';
+        follow.textContent = note.suggestion;
+        follow.onclick = () => {
+          if (pending) return;
+          if (field.value.trim()) {
+            field.focus();
+            return;
+          }
+          field.value = note.suggestion;
+          form.requestSubmit();
+        };
+        meta.append(follow);
+      }
+      turn.append(meta);
+    }
     references(turn, data.sources);
     topics = data.sources.map((s) => s.id);
     item = data.sources.find((s) => names.has(s.section) && s.id !== 'greeting');
-    react('answer', item?.section || (topics.length ? 'greeting' : 'uncertain'));
+    react('answer', item?.section || (topics.length || (note && !note.unknown) ? 'greeting' : 'uncertain'));
   }
   async function answer(question, request) {
     if (!endpoint) {
@@ -166,7 +202,7 @@ export function connectMia(open, react) {
       cache: 'no-store',
       signal: request.signal,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, topics }),
+      body: JSON.stringify({ question, topics, memoryTopic }),
     });
     if (!response.ok) throw new Error(String(response.status));
     return response.json();

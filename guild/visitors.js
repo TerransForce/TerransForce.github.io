@@ -1,5 +1,5 @@
 // Room coordinates. The glass is behind reception. The noticeboard reader
-// and the visitor at the owl stand are both on the public side of the desk.
+// and the cartographer are both on the public side of the desk.
 const glass = new Path2D();
 for (const [a, b] of [
   [570, 625],
@@ -46,7 +46,6 @@ for (const x of [569, 1052]) {
     diamonds.lineTo(x, y + 108);
   }
 }
-const mapTable = new Path2D('M1241 941 V790 Q1223 727 1509 694 L1507 669 L1588 661 L1672 638 V941 Z');
 function flight(c, sky, elapsed, kind, direction, duration, scale, level, drift) {
   if (elapsed < 0 || elapsed >= duration) return;
   const progress = elapsed / duration;
@@ -128,7 +127,7 @@ export function outside(c, sky, time, visitor) {
 
 // Keep the boots in one place as she compares the sealed sheet with the
 // board. The columns have different registration points under the heels.
-const reader = { x: 266, floor: 908, scale: 0.815 };
+const reader = { x: 264, floor: 904, scale: 1.02 };
 const boot = [232, 206, 206];
 const reading = [
   [0, 2],
@@ -179,51 +178,117 @@ function noticeboardReader(c, sheet, time) {
   c.drawImage(sheet, col * 418, row * 627, 418, 627, -boot[col], -609, 418, 627);
   c.restore();
 }
-// Only the dwarf (bottom row) enters from the right. He stops to look at
-// the clockwork owl from across the map table and leaves by the same door.
-function owlVisitor(c, art, time, salon) {
-  const t = (time % 26) - 7;
-  if (!art.travellers || !art.guests || t < 0 || t >= 11) return;
-  const distance = Math.min(t, 11 - t);
-  const walking = distance < 2.15;
-  const progress = Math.min(1, distance / 2.15);
-  const x = 1874 - 419 * progress;
-  const floor = 915 - 30 * progress;
-  const beat = distance - 2.15;
-  const frame = walking
-    ? [1, 2, 3, 0][Math.floor(t * 4) % 4]
-    : beat < 0.18
-      ? 0
-      : beat < 0.38
-        ? 1
-        : beat < 1.01
-          ? 2
-          : 3;
-  const pivot = walking ? [222, 219, 223, 217][frame] : [231, 225, 218, 218][frame];
-  const y = floor + (walking ? 4 * Math.cos(t * 4 * Math.PI) : 0);
-  const side = beat < 0.38 && t > 5.5 ? 1 : -1;
+// Coordinates of each fingertip in its own 512-pixel square. The palm
+// stays on the table as his eyes follow the route from west to east.
+const cartographer = { x: 1206, y: 303, scale: 0.704 };
+const tips = [
+  [28, 485],
+  [151, 482],
+  [237, 483],
+  [279, 486],
+  [295, 492],
+  [341, 493],
+];
+const tracing = [
+  [0, 0],
+  [1.35, 1],
+  [1.53, 2],
+  [1.73, 3],
+  [2.52, 4],
+  [2.77, 5],
+  [4.34, 4],
+  [4.53, 3],
+  [4.72, 2],
+  [5.45, 1],
+  [5.72, 0],
+];
+// The painted table is brought forward so the map stays above the navigation.
+// Keep it in the same world position during the move into Projects.
+const rim = new Path2D(
+  'M1240 780 C1240 728 1359 701 1502 690 Q1503 685 1510 683 Q1504 669 1520 658 L1604 674 L1633 678 Q1635 661 1648 663 L1672 668 V1028 H1285 V966 L1281 947 L1284 928 L1279 890 Q1252 867 1253 812 Q1239 802 1240 780 Z',
+);
+export function mapTable(c, salon) {
   c.save();
-  c.translate(x, y);
-  c.scale((side * 350) / 428, 350 / 428);
-  c.drawImage(
-    walking ? art.travellers : art.guests,
-    Math.round(frame * 443.5) + 2,
-    445,
-    439,
-    442,
-    -pivot,
-    -437,
-    439,
-    442,
-  );
-  c.restore();
-  c.save();
-  c.clip(mapTable);
-  c.drawImage(salon, 0, 0, 1672, 941);
+  c.translate(1672, -282);
+  c.scale(1.19, 1.19);
+  c.translate(-1672, 0);
+  c.clip(rim);
+  c.drawImage(salon, 0, 0, 1672, 844, 0, 0, 1672, 844);
+  // Carry the carved apron and legs to the lower edge of the room.
+  c.drawImage(salon, 1240, 843, 432, 98, 1240, 843, 432, 185);
   c.restore();
 }
-
-export function visitors(c, art, time, salon) {
+export function atMap(x, y) {
+  const dx = (x - cartographer.x) / cartographer.scale;
+  const h = (y - cartographer.y) / cartographer.scale;
+  if (y >= 628 && x > 1175) return true;
+  if (h < 9 || h > 496) return false;
+  if (h < 97) return dx > 184 && dx < 332;
+  if (h < 206) return dx > 75 && dx < 430;
+  return dx > 14 && dx < 477;
+}
+function mapReader(c, sheet, time) {
+  const phase = time % 7.6;
+  const frame = tracing.findLast(([at]) => phase >= at)[1];
+  c.save();
+  c.translate(cartographer.x, cartographer.y);
+  c.scale(cartographer.scale, cartographer.scale);
+  c.lineWidth = 4;
+  c.strokeStyle = '#8d2e1e';
+  c.lineCap = 'round';
+  c.setLineDash([5, 8]);
+  c.beginPath();
+  c.moveTo(...tips[0]);
+  for (let i = 1; i <= frame; i++) {
+    const [x, y] = tips[i],
+      [left, last] = tips[i - 1];
+    c.quadraticCurveTo((left + x) / 2, (last + y) / 2 + (i % 2 ? 14 : -10), x, y);
+  }
+  c.stroke();
+  c.setLineDash([]);
+  for (const i of [0, 5]) {
+    c.fillStyle = '#fdd488';
+    c.beginPath();
+    c.arc(...tips[i], 7, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+  }
+  // The same cel contains his shoulders, both hands and face. The edge of
+  // the map hides just his belt between his sleeves.
+  const [upper, lower, inner, end] = [
+    [86, 90, 0, 0],
+    [148, 165, 60, 76],
+    [196, 230, 97, 133],
+    [222, 272, 126, 174],
+    [247, 285, 144, 195],
+    [266, 330, 160, 214],
+  ][frame];
+  c.beginPath();
+  c.rect(0, 0, 512, 371);
+  c.moveTo(upper, 370);
+  c.lineTo(lower, 418);
+  c.lineTo(lower + 46, 512);
+  c.lineTo(0, 512);
+  c.lineTo(0, 423);
+  c.lineTo(end, 423);
+  c.lineTo(inner, 370);
+  c.closePath();
+  c.moveTo(387, 370);
+  c.lineTo(512, 370);
+  c.lineTo(512, 512);
+  c.lineTo(346, 512);
+  c.lineTo(346, 421);
+  c.lineTo(376, 410);
+  c.lineTo(390, 397);
+  c.closePath();
+  c.clip();
+  c.shadowColor = '#2a0a08a8';
+  c.shadowBlur = 5;
+  c.shadowOffsetY = 3;
+  c.drawImage(sheet, (frame % 3) * 512, Math.floor(frame / 3) * 512, 512, 512, 0, 0, 512, 512);
+  c.restore();
+}
+export function visitors(c, art, time) {
   if (art.reader) noticeboardReader(c, art.reader, time);
-  owlVisitor(c, art, time, salon);
+  if (art.cartographer) mapReader(c, art.cartographer, time);
 }

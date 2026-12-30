@@ -118,7 +118,7 @@ const records = [
     2,
     'Education',
     home + '#about',
-    /educat|ph\.?\s*d|doctorate|graduate|degrees?|studied at|master['’]?s|bachelor|学历|教育经历|博士学位|毕业|本科|硕士|学歴|学位|修士/i,
+    /educat|ph\.?\s*d|doctorate|graduate|degrees?|studied at|master['’]?s|bachelor|学历|教育经历|博士(?!后|论文)|毕业|畢業|本科|硕士|哪(?:所|个)?(?:大学|学校)|什么大学|读(?:的)?(?:大学|研|博)|母校|where (?:did|has) .{0,23}(?:study|go to school)|alma mater|出身大学|出身校|卒業|学歴|学位|修士/i,
     'He earned a Ph.D. in human–robot interaction at Kyoto University in September 2025, after a master’s there and a computer science degree at China University of Geosciences, Beijing.',
     '他本科毕业于中国地质大学（北京）计算机科学专业，在京都大学获得社会信息学硕士学位，2025 年 9 月又获得人机交互博士学位。',
     '中国地質大学（北京）で計算機科学を学び、京都大学で社会情報学の修士号と人とロボットのインタラクションに関する博士号を取得しました。博士号は 2025 年 9 月です。',
@@ -215,6 +215,32 @@ export function browse(question, topics = []) {
   };
   if (/private|home address|phone|salary|password|私人|住址|电话|收入|密码|住所|電話|年齢/i.test(clean))
     return unknown;
+  if (
+    /女朋友|女友|恋爱|感情状态|单身|结婚|妻子|女票|有.{0,3}对象|恋人|彼女|girlfriend|boyfriend|\bsingle\b|dating|seeing anyone|relationship status|married/i.test(
+      clean,
+    )
+  )
+    return {
+      sources: [],
+      answer: [
+        'Kanghui hasn’t included his relationship status in his public profile.',
+        '康晖没有在公开资料里说明目前的感情状况。',
+        '交際状況は公開プロフィールに記載されていません。',
+      ][lang],
+    };
+  if (
+    /家乡|故乡|老家|籍贯|哪里的人|哪里人|哪儿的?人|来自哪|出生地|哪.{0,5}出生|hometown|where (?:is|does|was) .{1,20}from|where .{1,20}born|出身(?!大学|校)|故郷/i.test(
+      clean,
+    )
+  )
+    return {
+      sources: [],
+      answer: [
+        'His public profile doesn’t list a hometown. He studied in Beijing and Kyoto.',
+        '公开履历里没有写他的家乡。能确定的是，他在北京和京都读过书。',
+        '出身地は非公開です。北京と京都で学びました。',
+      ][lang],
+    };
   let record = records.find((r) => r[5].test(clean));
   if (!record && /about it|how much|budget|funding|经费|多少钱|予算/i.test(clean))
     record = records.find((r) => r[0] === topics[0] && r[1] === 'projects');
