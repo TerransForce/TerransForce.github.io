@@ -450,7 +450,7 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=7');
+  const { createWorld } = await import('./world.js?v=8');
   world = await createWorld(stage, (key) => {
     if (key === 'take') $('#choices button')?.click();
     else if (view === 'talk') {

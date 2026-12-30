@@ -87,16 +87,17 @@ const walk = [
   [3.89, 'give', 2],
   [4.03, 'give', 3],
 ];
+// Give the side step to the inkwell the same pace as the walk to the stacks.
 const stationery = [
   [0, 0],
-  [0.26, 1],
-  [0.63, 2],
-  [0.95, 3],
-  [1.27, 4],
-  [1.61, 5],
-  [1.85, 6],
-  [2.1, 7],
-  [2.33, 8],
+  [0.39, 1],
+  [0.82, 2],
+  [1.06, 3],
+  [1.34, 4],
+  [1.62, 5],
+  [1.88, 6],
+  [2.12, 7],
+  [2.34, 8],
 ];
 const writing = [
   [0, 0],
@@ -164,7 +165,7 @@ function bookRun(a, topic, t) {
 }
 function mailRun(a, t) {
   const i = keyAt(stationery, a)[1];
-  const away = step(a, 0.06, 0.68) - step(a, 1.02, 2.12);
+  const away = step(a, 0.04, 0.87) - step(a, 1.12, 2.17);
   const x = home + 332 * away;
   const q = 0.82 - 0.047 * away;
   const y = counter - 407 * q + 1.6 * Math.sin(t * 2);

@@ -1,4 +1,4 @@
-import { performanceAt, drawActor, pickupSeconds } from './receptionist.js?v=7';
+import { performanceAt, drawActor, pickupSeconds } from './receptionist.js?v=8';
 const W = 1672,
   H = 941,
   center = 836,
