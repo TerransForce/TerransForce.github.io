@@ -1,4 +1,4 @@
-import { performanceAt, drawActor, pickupSeconds } from './receptionist.js?v=6';
+import { performanceAt, drawActor, pickupSeconds } from './receptionist.js?v=7';
 const W = 1672,
   H = 941,
   center = 836,
@@ -41,6 +41,15 @@ function glow(c, x, y, w, h, color) {
   g.addColorStop(1, 'transparent');
   c.fillStyle = g;
   c.fillRect(-1, -1, 2, 2);
+  c.restore();
+}
+
+// The feather belongs to the painted backdrop up to the instant of
+// pickup. Continue the timber panel behind it while the quill is in use.
+function emptyInkwell(c, salon) {
+  c.save();
+  c.clip(new Path2D('M1267 509 L1266 413 H1348 V492 L1280 507 L1280 509 Z'));
+  c.drawImage(salon, 1264, 390, 86, 23, 1264, 412, 86, 98);
   c.restore();
 }
 
@@ -89,10 +98,32 @@ export async function createWorld(stage, choose) {
   const canvas = stage.querySelector('canvas');
   const c = canvas.getContext('2d', { alpha: false });
   if (!c) throw new Error('Canvas is unavailable');
-  const [salon, host, parts, turn, angle, gifts] = await Promise.all(
-    ['salon', 'host', 'mira-parts', 'mira-turn', 'mira-angle', 'gifts'].map(paint),
-  );
-  const art = { host, parts, turn, angle, gifts };
+
+  const [salon, wave] = await Promise.all([paint('salon'), paint('mira-wave')]);
+  const art = { wave };
+  // Show reception immediately. Other sequences can finish decoding while
+  // visitors look around. Never start the timing clock before the art is ready.
+  const pending = {};
+  function load(sheet) {
+    if (!pending[sheet])
+      pending[sheet] = paint('mira-' + sheet)
+        .then((img) => {
+          art[sheet] = img;
+          return true;
+        })
+        .catch((error) => {
+          console.warn(error);
+          delete pending[sheet];
+          return false;
+        });
+    return pending[sheet];
+  }
+  const books = ['pivot', 'reach', 'return', 'give'];
+  const mail = ['post', 'seal'];
+  async function prepare(key) {
+    const sheets = key === 'contact' ? mail : books;
+    return (await Promise.all(sheets.map(load))).every(Boolean);
+  }
   const spots = [...stage.querySelectorAll('.spot')];
   const dialogue = stage.querySelector('#dialogue');
   const motes = Array.from({ length: 76 }, () => ({
@@ -102,6 +133,7 @@ export async function createWorld(stage, choose) {
     phase: Math.random() * 6.28,
   }));
   let table, actor;
+  let letter = [];
   let replay = false;
   const still = () => reduced.matches && !replay;
   let greeting = performance.now() + 180;
@@ -119,7 +151,6 @@ export async function createWorld(stage, choose) {
   let mode = 'hall',
     station = 'reception',
     topic,
-    letter = [],
     since = 0;
   let camera,
     from,
@@ -150,7 +181,7 @@ export async function createWorld(stage, choose) {
       cy += panY - lookY * 6;
     } else if (isDesk()) {
       scale = base * 2.65;
-      y = actor?.book ? actor.y + actor.book.y : desk;
+      y = actor?.book?.y ?? desk;
       reading = 1;
     } else if (closeups[station]) {
       let m;
@@ -167,9 +198,9 @@ export async function createWorld(stage, choose) {
       y = desk;
       cy = clamp((room + top + size * scale) / 2, height * 0.47, room + 9);
       if (giving && actor) {
-        scale *= 1 - 0.13 * actor.away;
+        scale *= 1 - 0.095 * actor.away + 0.018 * (actor.present || 0);
         scale = Math.max(base, scale);
-        x = actor.x - actor.flip * actor.away * 74;
+        x = actor.focus;
       }
     }
     return {
@@ -241,12 +272,22 @@ export async function createWorld(stage, choose) {
     lookX = mix(lookX, still() ? 0 : mouseX, follow);
     lookY = mix(lookY, still() ? 0 : mouseY, follow);
     // Keep the held volume in her hands as the camera moves into it.
-    if (!isDesk() || !actor)
-      actor = performanceAt(mode, topic, age, t, lookX, lookY, ((now - greeting) / 1000) % 11, still());
-    actor.speech =
-      !still() && station === 'reception' && (mode === 'talk' || mode === 'offer' || mode === 'sealed')
-        ? smooth((1.9 - age) * 2) * smooth(age * 4)
-        : 0;
+    if (!isDesk() || !actor) {
+      actor = performanceAt(mode, topic, age, t, lookX, (now - greeting) / 1000, still());
+      if (!art[actor.sheet]) actor = performanceAt('hall', null, 0, t, 0, 3, true);
+      // Fit the character independently of the hall's cover crop on narrow screens.
+      const fit = Math.min(1, width / (base * 380));
+      if (fit < 1) {
+        const edge = actor.sheet === 'wave' ? 551 : 533;
+        actor.q *= fit;
+        actor.y = edge + (actor.y - edge) * fit;
+        if (actor.book) {
+          actor.book.x = actor.x + (actor.book.x - actor.x) * fit;
+          actor.book.y = edge + (actor.book.y - edge) * fit;
+          actor.book.r *= fit;
+        }
+      }
+    }
     camera = move(now);
     const { s, l, b, reading } = camera;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -256,17 +297,11 @@ export async function createWorld(stage, choose) {
       c.translate(l, b);
       c.scale(s, s);
       c.drawImage(salon, 0, 0, W, H);
-
-      if (actor.shine) {
-        const { x, y, p } = actor.shine;
-        c.save();
-        c.globalAlpha = p;
-        c.globalCompositeOperation = 'screen';
-        glow(c, x, y, 49, 69, '#ffc163');
-        glow(c, x, y, 8, 46, '#ffecac');
-        c.restore();
+      if ((actor.sheet === 'post' && actor.i >= 2) || (actor.sheet === 'seal' && actor.i < 4)) {
+        emptyInkwell(c, salon);
       }
-      const { x, y, scale, book, flip, away } = actor;
+
+      const { x, book, away } = actor;
       if (away < 0.3) {
         c.save();
         c.globalAlpha = 1 - smooth(away / 0.3);
@@ -275,24 +310,18 @@ export async function createWorld(stage, choose) {
         glow(c, x - 111, desk - 1, 71, 7, '#240e17ac');
         c.restore();
       }
-      c.save();
-      c.beginPath();
-      c.rect(0, 0, W, desk + 11 - 28 * smooth(away * 4));
-      c.clip();
+
       drawActor(c, art, actor, blink, letter);
-      c.restore();
-      if (book)
-        offer = {
-          x: l + (x + flip * book.x * scale) * s,
-          y: b + (y + book.y * scale) * s,
-          r: book.r * s * scale,
-        };
-      // Counter props are in front of the receptionist, even at the stacks.
+      if (book) offer = { x: l + book.x * s, y: b + book.y * s, r: book.r * s };
       if (away > 0) {
+        // Trace the foreground silhouettes, not a rectangle through her wrist.
         c.save();
-        c.globalAlpha = smooth(away * 3);
-        c.drawImage(salon, 226, 497, 221, 64, 226, 497, 221, 64);
-        c.drawImage(salon, 1249, 509, 188, 49, 1249, 509, 188, 49);
+        c.clip(
+          new Path2D(
+            'M239 551 L239 498 L257 498 L257 483 L351 483 L353 496 L365 496 L365 508 L375 508 L375 551 Z M370 552 L370 543 L375 538 Q376 518 401 514 L401 505 L409 505 L410 514 Q433 515 436 539 L443 551 Z M1251 551 L1255 524 L1261 523 L1261 509 L1281 509 L1281 523 L1287 524 L1291 551 Z',
+          ),
+        );
+        c.drawImage(salon, 0, 0, W, H);
         c.restore();
       }
       lighting(t, l, b, s);
@@ -432,18 +461,30 @@ export async function createWorld(stage, choose) {
     if (!e.isPrimary) return;
     const key = drag && !drag.moved && pick(e);
     drag = null;
-    if (key === 'greet') greeting = performance.now();
-    else if (key) choose(key);
+    if (key === 'greet') {
+      if (performance.now() - greeting > 1900) greeting = performance.now();
+    } else if (key) choose(key);
   };
+  function finishGreeting() {
+    const now = performance.now();
+    const elapsed = now - greeting;
+    if (still() || elapsed <= 0 || elapsed >= 1900) return 0;
+    if (elapsed < 380) greeting = now - (1900 - elapsed);
+    else if (elapsed < 1370) greeting = now - 1370;
+    return greeting + 1900 - now;
+  }
   function set(next, where, key, playOnce = false) {
     replay = next === 'fetch' && playOnce;
     if (
-      (next === 'zoom' && ['reception', 'contact'].includes(where)) ||
+      (next === 'zoom' &&
+        ['reception', 'contact'].includes(where) &&
+        performance.now() - greeting > 1900) ||
       (next === 'talk' && mode !== 'zoom')
     )
       greeting = performance.now();
     const previous = mode;
     mode = next;
+    if (next !== 'writing') letter = [];
     station = where === 'contact' ? 'reception' : where;
     if (key) topic = key;
     if (next === 'hall') panX = panY = mouseX = mouseY = 0;
@@ -476,11 +517,9 @@ export async function createWorld(stage, choose) {
   resize();
   render(performance.now());
   stage.classList.add('ready');
-  return {
-    pickupSeconds,
-    set,
-    inscribe(subject, body) {
-      letter = [subject.slice(0, 18), ...(body.match(/[^\n]{1,18}/gu) || []).slice(0, 5)];
-    },
-  };
+  prepare(location.hash === '#contact' ? 'contact' : 'about');
+  function inscribe(subject, body) {
+    letter = [subject, body].map((line) => Array.from(line.trim()).slice(0, 18));
+  }
+  return { set, prepare, pickupSeconds, finishGreeting, inscribe };
 }

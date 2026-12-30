@@ -43,7 +43,7 @@ const source = {
   about: 'His profile is in the red book.',
   experience: 'His teaching and field records are in this register.',
   news: 'Let me fetch the latest dispatches.',
-  workshop: 'His workshop notes are in the green book.',
+  workshop: 'Let me find his workshop notes.',
   projects: 'I’ll find the expedition log for you.',
   publications: 'I’ll look for his research papers on the upper shelf.',
 };
@@ -125,6 +125,7 @@ async function visit(key, request) {
   const id = ++sequence;
   if (view === 'hall') returnFocus = document.activeElement;
   station = key;
+  world?.prepare(request || key);
 
   setView('zoom');
 
@@ -138,6 +139,12 @@ async function visit(key, request) {
 async function fetchVolume(key, replay = false) {
   const id = ++sequence;
   const stationery = key === 'contact';
+  if (world) {
+    // Lower the waving hand before the first turn, even on a deep link.
+    const [ready] = await Promise.all([world.prepare(key), pause(world.finishGreeting())]);
+    if (id !== sequence) return;
+    if (!ready) return stationery ? compose() : openBook(key);
+  }
   setView('fetch', key, replay);
   speak(greetings.reception[0], stationery ? 'Let me get the quill and parchment.' : source[key], [
     [
@@ -150,7 +157,7 @@ async function fetchVolume(key, replay = false) {
   ]);
   $('#back').focus({ preventScroll: true });
   if (world && (replay || !reduced.matches)) {
-    await new Promise((resolve) => setTimeout(resolve, world.pickupSeconds * 1000));
+    await new Promise((resolve) => setTimeout(resolve, world.pickupSeconds(key) * 1000));
   }
   if (id === sequence) offerVolume(key);
 }
@@ -318,7 +325,8 @@ function openBook(key, start = 0) {
   page = start;
   $('#volume').textContent = titles[key];
 
-  $('#book').dataset.binding = ['experience', 'about', 'news'].includes(key) ? 'red' : 'green';
+  $('#book').dataset.binding =
+    station === 'reception' || ['experience', 'about', 'news'].includes(key) ? 'red' : 'green';
   setView('book', key);
   renderPages();
   $('#left').focus({ preventScroll: true });
@@ -442,7 +450,7 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=6');
+  const { createWorld } = await import('./world.js?v=7');
   world = await createWorld(stage, (key) => {
     if (key === 'take') $('#choices button')?.click();
     else if (view === 'talk') {
