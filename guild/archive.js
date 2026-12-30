@@ -107,7 +107,7 @@ const records = [
     3,
     'JLPT N1',
     home + '#news',
-    /jlpt|日语|日本語能力|japanese (?:ability|proficiency)|speak japanese/i,
+    /jlpt|日语|日本語能力|日本語.{0,4}(?:話せ|話し|でき|わかり|分かり)|japanese (?:ability|proficiency)|speak japanese/i,
     'He passed level N1 of the Japanese-Language Proficiency Test in December 2022.',
     '他在 2022 年 12 月通过了日语能力考试 N1。',
     '2022 年 12 月に日本語能力試験 N1 に合格しました。',
@@ -162,7 +162,7 @@ const records = [
     0,
     'Publications',
     home + '#publications',
-    /papers?|publications?|published|article|pdf|论文|发表|論文|発表/i,
+    /papers?|publications?|published|article|pdf|论文|发表|論文|ろんぶん|ロンブン|発表/i,
     'The book has three chapters, one for each selected publication. Ask me for the 2025, 2024 or 2020 paper to get its PDF link.',
     '论文册分三章，每章介绍一篇已发表的论文。你可以按年份找 2025、2024 或 2020 年论文的 PDF。',
     '赤い本では、発表済みの論文 3 本を 1 章ずつ紹介しています。2025、2024、2020 年の論文は年を指定すると PDF をご案内できます。',
@@ -388,7 +388,20 @@ const stories = {
     '我很喜欢康晖做过的一个实验。假如你跟在机器人身后，它忽然回头看你一眼，你会觉得它想干嘛？他们真的在商场里试了试。想听结果吗？',
     '私の好きな実験があります。前を行くロボットが振り返ったら、どう感じますか？実際に商業施設で試したんです。結果を聞きたいですか？',
   ],
+  languages: [
+    null,
+    'Yes! I speak English, Japanese and Chinese. You can switch languages with your next question.',
+    '可以呀！中文、日语、英语都行。想换语言的话，下一句直接换就好。',
+    'はい！日本語、中国語、英語でお話しできます。次の質問から、好きな言葉で話しかけてくださいね。',
+  ],
 };
+
+// Questions addressed to Mia are separate from Kanghui's JLPT record.
+const miaLanguages = [
+  /\b(?:(?:can|do) (?:you|we|mia) (?:speak|talk|chat|understand)(?: in)? (?:english|chinese|japanese)|(?:what|which) languages? (?:can|do) (?:you|mia) (?:speak|understand))\b/i,
+  /(?:你|米[娅亚]|我们)(?:可以|会|能|能不能|听得懂|看得懂)(?:用|听懂|说|讲)?(?:中文|汉语|普通话|英语|英文|日语|日文|哪[些几]种?语言|什么语言)|你能听懂我说的话/,
+  /^(?!.*(?:彼[はがも]|杜さん|カンフイ|康晖|康暉|能力試験)).*(?:日本語|英語|中国語|何語)(?:で|も|を|が|は)?(?:お?話せ|お?話し(?:でき|ましょう)|話して|使え|分かり|わかり|できますか)/,
+];
 
 const casual = [
   ['bye', /再见|拜拜|下次见|回头见|さよなら|またね|バイバイ|\b(?:bye|goodbye|see you|good night)\b/i],
@@ -401,10 +414,10 @@ const casual = [
     'rest',
     /好累|累了|很累|难过|不开心|压力好大|心情不好|疲れ|落ち込|しんどい|\b(?:tired|sad|rough day|bad day|exhausted|lonely)\b/i,
   ],
-  ['joke', /笑话|逗我|搞笑|面白い話|冗談|\b(?:joke|make me laugh)\b/i],
+  ['joke', /笑话|逗我|搞笑|面白い話|冗談|\b(?:joke|make me laugh|funny story)\b/i],
   [
     'fine',
-    /最近怎么样|你好吗|过得怎么样|心情怎么样|你今天怎么样|元気|調子は|how (?:are you|is it going)|how['’]s (?:it going|your day)|what['’]s up/i,
+    /最近怎么样|你好吗|过得怎么样|心情怎么样|你今天怎么样|元気|調子は|how (?:are you|is it going|is your day)|how['’]s (?:it going|your day)|what['’]s up/i,
   ],
   ['dragon', /窗外|飞龙|狮鹫|飞行器|ドラゴン|窓の外|竜|\b(?:dragon|griffin|window|flying machine)\b/i],
   [
@@ -417,7 +430,7 @@ const casual = [
   ],
   [
     'chat',
-    /随便聊|聊聊|闲聊|聊天|聊一聊|你好呀|嗨|哈喽|早上好|晚上好|无聊|说点什么|おしゃべり|雑談|おはよう|こんばんは|退屈|\b(?:chat|bored|good morning|good evening|good afternoon|talk to me)\b/i,
+    /随便聊|聊聊|闲聊|聊天|聊一聊|你好呀|嗨|哈喽|早上好|晚上好|无聊|今天天气|说点什么|おしゃべり|雑談|おはよう|こんばんは|退屈|今日はいい天気|\b(?:chat|bored|good morning|good evening|good afternoon|talk to me)\b/i,
   ],
 ];
 const more =
@@ -497,7 +510,7 @@ function publicQuestion(text) {
     .replace(/[\s·.,，。_*-]+/g, ' ')
     .trim()
     .replace(
-      /[臺鄉裏裡麼戀愛戶歷對結資個點碼話記號親隱機電從單齡歲國錄現學業師聽說論發訊畢於開創辦歡項嗎隨續講還過語這願職況為來閒請認題間]/g,
+      /[臺鄉裏裡麼戀愛戶歷對結資個點碼話記號親隱機電從單齡歲國錄現學業師聽說論發訊畢於開創辦歡項嗎隨續講還過語這願職況為來閒請認題間謝會種們]/g,
       (c) =>
         ({
           臺: '台',
@@ -562,6 +575,10 @@ function publicQuestion(text) {
           認: '认',
           題: '题',
           間: '间',
+          謝: '谢',
+          會: '会',
+          種: '种',
+          們: '们',
         })[c] || c,
     );
 }
@@ -589,7 +606,7 @@ export function browse(question, topics = [], language) {
     !/202[045]|\bHRI\b|Sensors|depth|avoidance|stopp?ing|first|second|third/i.test(clean);
   if (
     unnamedStudy ||
-    /未发表|没(?:有)?发表|尚未|投稿中|在投|未公开|审稿|在审|海外复现|再現実験|稿件|第[4四][篇章]|西班牙|未発表|査読中|スペイン|\b(?:manuscripts?|unpublished|not (?:yet )?published|submitted|under review|preprint|fourth paper|spain|spanish|replicating)\b/i.test(
+    /未发表|没(?:有)?发表|尚未|投稿(?:中|的)|在投|未公开|审稿|在审|海外复现|再現実験|稿件|第[4四][篇章]|西班牙|未発表|査読中|スペイン|\b(?:manuscripts?|unpublished|not (?:yet )?published|submitted|under review|preprint|fourth paper|spain|spanish|replicating)\b/i.test(
       clean,
     )
   )
@@ -601,6 +618,7 @@ export function browse(question, topics = [], language) {
         '公開済みの論文から、ロボットの停止予告、回避動作、深度センサーを使った行動認識についてご案内できます。',
       ][lang],
     };
+  if (miaLanguages.some((pattern) => pattern.test(clean))) return story('languages', lang);
   const requestedTalk = more.test(clean);
   if (requestedTalk) {
     const follow = smallTalk(clean, lang, topics[0]);
@@ -609,7 +627,10 @@ export function browse(question, topics = [], language) {
   const chapter = chapterReply(clean, topics, lang);
   if (chapter) return chapter;
   const school = records.find((r) => r[0] === 'education');
-  if (school[5].test(clean) && !/论文|論文|paper|授课|任教|研究方向|获奖|奖项|授業|teach|award/i.test(clean))
+  if (
+    (school[5].test(clean) || /ど(?:こ|ちら)の大学|どの大学|拿所大学/.test(clean)) &&
+    !/论文|論文|paper|授课|任教|研究方向|获奖|奖项|授業|teach|award/i.test(clean)
+  )
     return entryReply(school, lang);
   let record = records.find((r) => r[5].test(clean));
   if (!record || ['profile', 'greeting'].includes(record[0])) {
@@ -619,6 +640,7 @@ export function browse(question, topics = [], language) {
   if (!record && /about it|how much|budget|funding|经费|多少钱|予算/i.test(clean))
     record = records.find((r) => r[0] === topics[0] && r[1] === 'projects');
   if (record) return entryReply(record, lang);
+  if (/^(?:こんにちは|你好)/.test(clean)) return entryReply(records[0], lang);
   return {
     sources: [],
     answer: [

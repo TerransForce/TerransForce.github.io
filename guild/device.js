@@ -1,4 +1,6 @@
-import { voiceLines } from './archive.js?v=6';
+import { voiceLines } from './archive.js?v=7';
+
+const languages = ['zh', 'ja', 'en'];
 
 // A single file per language prevents the host from seeing the topic of a reply.
 export function unpack(bytes, lang) {
@@ -20,25 +22,23 @@ export function unpack(bytes, lang) {
     return ctx.decodeAudioData(bytes.slice(...entry));
   };
 }
-export function makeDevice(language, progress) {
-  if (!['zh', 'ja', 'en'].includes(language)) throw new Error();
-  const worker = new Worker(new URL('./recognize.js?v=1', import.meta.url), { type: 'module' });
+export function makeDevice(progress) {
+  const worker = new Worker(new URL('./recognize.js?v=2', import.meta.url), { type: 'module' });
   const download = new AbortController();
-  let pending,
-    decode,
-    closed = false;
-  function finish(error, text) {
+  const voices = new Map();
+  let pending, closed = false;
+  function finish(error, result) {
     if (!pending) return;
     clearTimeout(pending.timer);
     const { resolve, reject } = pending;
     pending = null;
     if (error) reject(new Error('Voice unavailable'));
-    else resolve(text);
+    else resolve(result);
   }
   worker.onmessage = ({ data }) => {
     if (closed) return;
     if (data.type === 'progress') progress(data.mb);
-    else if (data.type === 'ready' || data.type === 'text') finish(false, data.text);
+    else if (data.type === 'ready' || data.type === 'text') finish(false, data);
     else finish(true);
   };
   worker.onerror = worker.onmessageerror = () => finish(true);
@@ -49,33 +49,34 @@ export function makeDevice(language, progress) {
       worker.postMessage(message, transfer);
     });
   }
+  async function loadVoice(language) {
+    const response = await fetch(new URL('./replies/' + language + '.bin?v=2', import.meta.url), {
+      credentials: 'omit',
+      mode: 'same-origin',
+      signal: download.signal,
+    });
+    if (!response.ok) throw new Error();
+    const decode = unpack(await response.arrayBuffer(), language);
+    if (!closed) voices.set(language, decode);
+  }
   return {
     async ready() {
-      const [pack] = await Promise.all([
-        fetch(new URL('./replies/' + language + '.bin?v=1', import.meta.url), {
-          credentials: 'omit',
-          mode: 'same-origin',
-          signal: download.signal,
-        }).then((r) => {
-          if (!r.ok) throw new Error();
-          return r.arrayBuffer();
-        }),
-        run({ type: 'start', language }, [], 180000),
-      ]);
-      decode = unpack(pack, language);
+      // Finish every download before microphone access. Changing languages
+      // mid-conversation never triggers a request or a new model load.
+      await Promise.all([run({ type: 'start' }, [], 180000), ...languages.map(loadVoice)]);
     },
-    hear(audio) {
-      return run({ type: 'hear', audio }, [audio.buffer], 45000);
+    hear(audio, language) {
+      return run({ type: 'hear', audio, language }, [audio.buffer], 45000);
     },
-    speak(text, ctx) {
-      return decode(text, ctx);
+    speak(text, ctx, language) {
+      return voices.get(language)(text, ctx);
     },
     close() {
       closed = true;
       finish(true);
       download.abort();
       worker.terminate();
-      decode = null;
+      voices.clear();
     },
   };
 }

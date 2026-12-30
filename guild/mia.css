@@ -95,6 +95,16 @@
 #mia-log p:first-child b {
   color: #b9d7d2;
 }
+#mia-log .spoken-language {
+  display: inline-block;
+  margin-right: 0.55em;
+  padding: 0 0.45em;
+  border: 1px solid #b9d7d24d;
+  border-radius: 0.5em;
+  font-size: 0.78em;
+  line-height: 1.5;
+  vertical-align: 0.08em;
+}
 #mia-log article div {
   margin: 5px 0 0 3.1em;
   display: flex;
@@ -308,7 +318,7 @@
   padding-inline: 0.56em;
 }
 #voice-language:disabled {
-  display: none;
+  opacity: 0.72;
 }
 #voice-state {
   color: #c2d9d2;
@@ -326,7 +336,7 @@
     padding-inline: 0.65em;
   }
   #voice-language {
-    width: 5.6em;
+    width: 7em;
   }
   #voice-state {
     flex: 1 1 105px;

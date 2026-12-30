@@ -1,5 +1,5 @@
-import { browse } from './archive.js?v=6';
-import { makeVoice } from './voice.js?v=3';
+import { browse } from './archive.js?v=7';
+import { makeVoice } from './voice.js?v=4';
 
 const names = new Map([
   ['about', 'Profile'],
@@ -217,7 +217,15 @@ export function connectMia(open, react) {
     item = null;
     react('lookup');
     const turn = document.createElement('article');
-    row(turn, 'You', question);
+    if (spoken) {
+      const line = document.createElement('span');
+      line.lang = spoken;
+      const tag = document.createElement('span');
+      tag.className = 'spoken-language';
+      tag.textContent = { zh: '中文', ja: '日本語', en: 'English' }[spoken];
+      line.append(tag, question);
+      row(turn, 'You', line);
+    } else row(turn, 'You', question);
     const wait = row(turn, 'Mia', '…');
     wait.className = 'checking';
     log.append(turn);

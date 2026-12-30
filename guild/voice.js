@@ -1,4 +1,4 @@
-import { makeDevice } from './device.js?v=1';
+import { makeDevice } from './device.js?v=2';
 const rate = 16000;
 const sampleCount = 512;
 function rms(samples) {
@@ -84,19 +84,21 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
   if (!canTalk || !window.Worker || !window.WebAssembly) return;
   panel.hidden = false;
   let session;
-  language.value = /^zh/i.test(navigator.language) ? 'zh' : /^ja/i.test(navigator.language) ? 'ja' : 'en';
+  const ui = /^zh/i.test(navigator.language) ? 'zh' : /^ja/i.test(navigator.language) ? 'ja' : 'en';
+  language.prepend(new Option({ zh: '自动识别', ja: '自動判定', en: 'Auto' }[ui], 'auto'));
+  language.value = 'auto';
   const words = {
     zh: [
       '语音对话',
       '结束对话',
-      '设备端识别 · 首次约 59 MB',
+      '中、日、英 · 本机识别 · 首次约 65 MB',
       '加载语音…',
       '请允许使用麦克风',
       '请说话，停顿后自动识别',
       '正在听…',
       '说完了',
       '正在识别…',
-      '没听清，请再说一次',
+      '没听清，请说完整一句，或手动选语言',
       '米娅正在说话',
       '打断',
       '准备听下一句…',
@@ -109,14 +111,14 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     en: [
       'Voice chat',
       'End chat',
-      'On-device · 59 MB on first use',
+      'English, 中文, 日本語 · On-device · 65 MB on first use',
       'Loading voice…',
       'Please allow microphone access',
       'Speak, then pause',
       'Listening…',
       'Done',
       'Recognizing…',
-      'Could you say that again?',
+      'Try a full sentence or select a language',
       'Mia is speaking',
       'Interrupt',
       'Your turn…',
@@ -129,14 +131,14 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     ja: [
       '音声で話す',
       '終了',
-      '端末内で処理 · 初回約59 MB',
+      '日・中・英 · 端末内で処理 · 初回約65 MB',
       '音声を準備中…',
       'マイクを許可してください',
       '話し終わったら少しお待ちください',
       '聞いています…',
       '完了',
       '認識中…',
-      'もう一度お願いします',
+      'もう少し長く話すか、言語を選んでください',
       'ミアがお話ししています',
       '中断',
       '次のお話をどうぞ',
@@ -149,15 +151,16 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
   };
   let labels;
   language.onchange = () => {
-    if (session) return;
-    labels = words[language.value] || words.en;
-    panel.lang = language.value;
-    label.textContent = labels[0];
+    const locale = language.value === 'auto' ? ui : language.value;
+    labels = words[locale];
+    panel.lang = locale;
+    label.textContent = labels[session ? 1 : 0];
     language.setAttribute(
       'aria-label',
-      { en: 'Voice language', zh: '对话语言', ja: '音声言語' }[language.value],
+      { en: 'Voice language', zh: '对话语言', ja: '音声言語' }[locale],
     );
-    update(labels[2]);
+    if (!session) update(labels[2]);
+    else if (session.clip) update(labels[5]);
   };
   language.onchange();
   function update(message, button = '') {
@@ -192,6 +195,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     react('idle');
     s.clip = utterance();
     s.started = false;
+    language.disabled = false;
     s.mic.getAudioTracks()[0].enabled = true;
     update(message);
     s.timer = setTimeout(() => stop(labels[13]), 60000);
@@ -211,13 +215,13 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     s.mic.getAudioTracks()[0].enabled = false;
     update(labels[8]);
     try {
-      const text = await s.device.hear(pcm);
+      const { text, language: spoken } = await s.device.hear(pcm, language.value);
       if (session !== s) return;
-      if (!text) return listen(s, labels[9]);
-      const reply = await ask(text, s.lang);
+      if (!text || !spoken) return listen(s, labels[9]);
+      const reply = await ask(text, spoken);
       if (session !== s) return;
       if (!reply) return stop();
-      const audio = await s.device.speak(reply, s.ctx);
+      const audio = await s.device.speak(reply, s.ctx, spoken);
       if (session !== s) return;
       s.sound = play(
         s.ctx,
@@ -234,7 +238,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
   }
   async function start() {
     stopGreeting();
-    const s = (session = { volume: track.volume, lang: language.value });
+    const s = (session = { volume: track.volume });
     track.volume *= 0.08;
     toggle.setAttribute('aria-pressed', 'true');
     label.textContent = labels[1];
@@ -245,7 +249,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
       await ctx.resume();
       await ctx.audioWorklet.addModule(new URL('./voice-input.js?v=1', import.meta.url));
       if (session !== s) return;
-      s.device = makeDevice(s.lang, (mb) => {
+      s.device = makeDevice((mb) => {
         if (session === s && !s.ready)
           update(labels[3] + ' ' + Math.min(99, Math.round((mb / 43.5) * 100)) + '%');
       });
@@ -279,6 +283,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
         if (started && !s.started) {
           clearTimeout(s.timer);
           s.started = true;
+          language.disabled = true;
           update(labels[6], labels[7]);
         }
         if (ready) send(s);
