@@ -5,35 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kanghui Du · The Adventurers’ Guild</title>
   <meta name="description" content="Visit Kanghui Du's research guild at Kyoto University. Explore human–robot interaction, publications, projects and teaching.">
-  <link rel="preload" href="hall.webp" as="image" fetchpriority="high">
-  <link rel="preload" href="letters.webp" as="image" fetchpriority="low">
-  <link rel="stylesheet" href="guild.css?v=2">
-  <script defer src="guild.js?v=2"></script>
+  <link rel="stylesheet" href="guild.css?v=3">
+  <script type="module" src="guild.js?v=3"></script>
 </head>
 <body>
 <main id="stage" data-view="hall">
-  <div id="pan">
-    <div id="camera">
-      <div id="hall">
-        <img src="hall.webp" alt="A guild hall at dusk. A receptionist waits behind the counter between the library and a clockwork owl." draggable="false">
-        <button data-open="news" class="spot board"><span>Noticeboard</span></button>
-        <button data-open="publications" class="spot shelves"><span>Publications</span></button>
-        <button data-open="reception" class="spot clerk"><span>Talk to Mira</span></button>
-        <button data-open="contact" class="spot quill"><span>Write a letter</span></button>
-        <button data-open="workshop" class="spot owl"><span>Workshop</span></button>
-        <button data-open="projects" class="spot map"><span>Projects</span></button>
-      </div>
-    </div>
+  <canvas aria-label="Drag to look around the guild. Choose a destination below."></canvas>
+  <div id="hall">
+    <button data-open="news" class="spot"><span>Noticeboard</span></button>
+    <button data-open="publications" class="spot"><span>Publications</span></button>
+    <button data-open="reception" class="spot"><span>Talk to Mira</span></button>
+    <button data-open="workshop" class="spot"><span>Workshop</span></button>
+    <button data-open="projects" class="spot"><span>Projects</span></button>
   </div>
-  <div id="closeup" aria-hidden="true"></div>
-  <div id="surface" aria-hidden="true"></div>
   <header id="header">
     <div><strong>Kanghui Du</strong><small>Human–Robot Interaction · Kyoto University</small></div>
     <nav><a href="../index.html">Academic homepage</a><button data-open="contact">Write a letter</button></nav>
   </header>
   <div id="foot">
     <h1>The Adventurers’ Guild</h1>
-    <p><span id="pan-hint">Swipe to look around · </span>Choose a place to visit</p>
+    <p>Drag to look around · Select a place to visit</p>
     <nav aria-label="Guild destinations">
       <button data-open="news">News</button><button data-open="publications">Papers</button>
       <button data-open="reception">Reception</button><button data-open="workshop">Workshop</button>
@@ -53,7 +44,6 @@
       <div class="page" id="left" tabindex="0"></div>
       <div class="page" id="right" tabindex="0"></div>
       <div id="leaf" aria-hidden="true" inert hidden></div>
-      <div id="cover" aria-hidden="true"><span>✧</span><b id="cover-title"></b></div>
     </div>
     <nav aria-label="Book controls">
       <button id="previous">Previous</button>
@@ -72,6 +62,7 @@
       <button type="submit">Seal letter</button>
     </form>
   </section>
+  <p id="fallback" hidden>3D is unavailable on this device. Use the menu below to read the archives.</p>
   <noscript><a href="../index.html">Visit Kanghui’s academic homepage</a></noscript>
 </main>
 <template id="content-about">
