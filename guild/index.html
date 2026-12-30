@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Explore Kanghui Du’s research guild. Human–robot interaction, real-world robotics, publications and research projects at Kyoto University."><meta name="theme-color" content="#161d1b"><title>Kanghui Du · The Research Guild</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="guild.css"><script src="guild.js" defer></script></head>
+<body><a class="skip" href="#places">Skip to research navigation</a>
+<div class="world" id="world"><div class="scenery" role="img" aria-label="A medieval research guild with scroll archives, a map table and a brass automaton workshop"></div><div class="shade"></div><div class="motes" aria-hidden="true"></div></div>
+<header class="masthead"><a href="#" class="identity" aria-label="Kanghui Du, guild home"><span class="sigil" aria-hidden="true">✧</span><span>KANGHUI DU<small>HUMAN–ROBOT INTERACTION</small></span></a><nav aria-label="Quick access"><button data-open="about">About</button><button data-open="publications">Publications</button><button data-open="contact" class="contact-button">Get in touch <span aria-hidden="true">✦</span></button></nav></header>
+<main><div class="introduction"><div class="eyebrow"><span></span> KYOTO UNIVERSITY · RESEARCHER’S GUILD</div><h1>Where humans<br>meet <em>machines.</em></h1><p>A curious mind. A world of shared possibilities.<br>Welcome to my little corner of discovery.</p></div>
+<div class="room-caption"><span>THE GUILD HALL</span><p>Explore the room. Every object has a story.</p></div>
+<div class="places" id="places" aria-label="Explore the guild">
+<button class="hotspot noticeboard" data-open="news"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The noticeboard<small>NEWS & ACTIVITIES</small></span></button>
+<button class="hotspot archive" data-open="publications"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The archives<small>PAPERS & DOWNLOADS</small></span></button>
+<button class="hotspot map" data-open="projects"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The expedition table<small>RESEARCH PROJECTS</small></span></button>
+<button class="hotspot lectern" data-open="about"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The guild scholar<small>ABOUT KANGHUI</small></span></button>
+<button class="hotspot workshop" data-open="workshop"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The workshop<small>ROBOTS & IDEAS</small></span></button></div>
+<div class="welcome"><span class="welcome-symbol" aria-hidden="true">⚙</span><div><span>HUMAN INTELLIGENCE. ROBOT CURIOSITY.</span><p>Building more thoughtful interactions in the real world.</p></div></div>
+<nav class="dock" aria-label="Research navigation"><button data-open="about"><span aria-hidden="true">♙</span>Scholar</button><button data-open="news"><span aria-hidden="true">☷</span>Dispatches</button><button data-open="publications"><span aria-hidden="true">▤</span>Archives</button><button data-open="projects"><span aria-hidden="true">◇</span>Expeditions</button><button data-open="workshop"><span aria-hidden="true">⚙</span>Workshop</button></nav>
+</main><footer><span>AN INTERACTIVE RESEARCH JOURNAL</span><a href="../index.html">Classic homepage</a><span>© Kanghui Du</span></footer>
+<dialog id="journal" aria-labelledby="journal-title"><div class="journal-bar"><span id="journal-title">THE GUILD JOURNAL</span><button id="close-journal" aria-label="Close journal">✕</button></div><nav class="journal-nav" aria-label="Journal sections"><button data-open="about">About</button><button data-open="news">News</button><button data-open="publications">Papers</button><button data-open="projects">Projects</button><button data-open="workshop">Workshop</button><button data-open="contact">Contact</button></nav><div id="journal-content" class="journal-content"></div></dialog>
+<template id="content-about">
+          <h1>Kanghui Du</h1>
+          <p class="lede">
+            I am currently a postdoctoral researcher at Kyoto University.
+            My current research focuses on designing robot interaction systems built on top of VLMs and LLMs,
+            with an emphasis on how robots can communicate intent and behave more naturally in public environments.
+          </p>
+          <p>
+            I completed my Ph.D. in Human-Robot Interaction at Kyoto University in September 2025, after earning
+            an M.A. in Social Informatics from Kyoto University and a B.Sc. in Computer Science from China University
+            of Geosciences, Beijing. My work has explored suggestive avoidance, repeated obstruction prevention,
+            and human-inspired responses to sudden robot stops.
+          </p>
+          <p>
+            I have also worked as a Research Assistant in the HRI Lab at Kyoto University and collaborated
+            with Advanced Telecommunications Research Institute International (ATR). Most of my work is grounded
+            in real-world deployments and experiments rather than simulation-only settings. I am broadly interested
+            in human-centered AI, social robotics, and interaction design for embodied systems, and I am currently
+            seeking academic positions.
+          </p>
+          <p>
+            My research has also contributed to major JST-funded projects in Japan, including
+            <a href="https://www.jst.go.jp/moonshot/en/program/goal1/11_ishiguro.html" target="_blank" rel="noreferrer">Moonshot Goal 1: The Realization of an Avatar-Symbiotic Society where Everyone Can Perform Active Roles without Constraint</a>,
+            led by Hiroshi Ishiguro, through the HRI Lab's research on moral computing, and
+            <a href="https://www.robot.soc.i.kyoto-u.ac.jp/en/research/english-crest-project.html" target="_blank" rel="noreferrer">CREST: Human-Robot Interaction for Symbiotic Robots in a Public Space in a City</a>
+            (2017–2023), led by Takayuki Kanda.
+            JST reports <a href="https://www.jst.go.jp/moonshot/program/pdf/ms1_r7_gaibu_pg.pdf#page=45" target="_blank" rel="noreferrer">JPY 9.08 billion in total commissioned research funding for the Moonshot project's first five years</a>
+            and <a href="https://www.jst.go.jp/kisoken/crest/evaluation/research_area/r06/CREST_r06_08_SY.pdf#page=5" target="_blank" rel="noreferrer">JPY 289 million in total research funding for the CREST project</a>.
+          </p>
+        </template>
+<template id="content-news"><h2>Dispatches from the field</h2>
+        <div class="section-label">news</div>
+        <div class="section-body">
+          <div class="news-list">
+            <article class="news-item">
+              <time datetime="2026-10">Oct 2026</time>
+              <p>Served on the technical program committee for the <a href="https://www.mleil.com/committee/" target="_blank" rel="noreferrer">2026 International Conference on Machine Learning, Embodied Intelligence and Large Models (MLEIL)</a> in Changsha.</p>
+            </article>
+            <article class="news-item">
+              <time datetime="2026-08">Aug 2026</time>
+              <p>Joined the editorial team for the <a href="https://www.elspublishing.com/journals/rl/special_issues/" target="_blank" rel="noreferrer"><em>Robot Learning</em> special issue on medical embodied intelligence in the era of foundation models</a>.</p>
+            </article>
+            <article class="news-item">
+              <time datetime="2026-04">Apr 2026</time>
+              <p>Co-organized and co-chaired the Human–Robot Interaction Technology session (FIRST Conference Sub-forum VII) with Ruojing Wang at <a href="https://fairplus.cn/en/activity/1-7/" target="_blank" rel="noreferrer">FAIR plus 2026</a> in Shenzhen. The session focused on interaction mechanisms and robot applications in commercial and everyday environments. <a href="https://www.linkedin.com/posts/jim-t%C3%B8rresen-50919b10_robots-robotics-ai-activity-7454473469368586240-MV9v" target="_blank" rel="noreferrer">Speaker recap</a>.</p>
+            </article>
+            <article class="news-item">
+              <time datetime="2025-09">Sep 2025</time>
+              <p>Completed Ph.D. in Human-Robot Interaction at Kyoto University.</p>
+            </article>
+            <article class="news-item">
+              <time datetime="2025-03">Mar 2025</time>
+              <p>Presented my HRI 2025 work in Melbourne at the ACM/IEEE International Conference on Human-Robot Interaction before completing my Ph.D.</p>
+            </article>
+            <article class="news-item">
+              <time datetime="2025-01">Jan 2025</time>
+              <p>Presented poster on human-inspired solutions for sudden robot stops at MoonShot 2025.</p>
+            </article>
+            <article class="news-item">
+              <time datetime="2024-04">Apr 2024</time>
+              <p>Served as Research Assistant at the HRI Lab, Kyoto University.</p>
+            </article>
+            <article class="news-item">
+              <time datetime="2023-08">Aug 2023</time>
+              <p>Began collaboration with ATR as an assisting international researcher.</p>
+            </article>
+            <article class="news-item">
+              <time datetime="2022-12">2022</time>
+              <p>Passed the Japanese-Language Proficiency Test N1.</p>
+            </article>
+          </div>
+        </div>
+      </template>
+<template id="content-publications"><h2>The research archive</h2>
+        <div class="section-label">selected publications</div>
+        <div class="section-body">
+          <ol class="publication-list">
+            <li class="publication-item">
+              <h2>Don’t Just Stop Here! Human-Inspired Solutions for Sudden Robot Stops</h2>
+              <p class="citation">Du, Kanghui, D. Brsci&#263;, and T. Kanda. Proceedings of the 2025 ACM/IEEE International Conference on Human-Robot Interaction, 2025, pp. 293-302.</p>
+              <p class="abstract">Examines how robots should recover from abrupt stops in shared spaces and proposes socially legible behaviors that better align with human expectations.</p>
+              <p><a href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10973836" target="_blank" rel="noreferrer">PDF (IEEE Xplore)</a></p>
+            </li>
+            <li class="publication-item">
+              <h2>Can’t You See I Am Bothered? Human-inspired Suggestive Avoidance for Robots</h2>
+              <p class="citation">Du, Kanghui, D. Brsci&#263;, Y. Liu, and T. Kanda. Proceedings of the 2024 ACM/IEEE International Conference on Human-Robot Interaction, 2024, pp. 184-193.</p>
+              <p class="abstract">Studies how robots can express intent through motion to encourage people to give way in a natural and effective manner.</p>
+              <p><a href="https://dl.acm.org/doi/pdf/10.1145/3610977.3634954" target="_blank" rel="noreferrer">PDF (ACM Digital Library)</a></p>
+            </li>
+            <li class="publication-item">
+              <h2>Recognition of Rare Low-Moral Actions Using Depth Data</h2>
+              <p class="citation">Du, Kanghui, T. Kaczmarek, D. Brsci&#263;, and T. Kanda. Sensors, 20, 2020.</p>
+              <p class="abstract">Uses depth sensing to recognize rare but socially meaningful actions in public environments.</p>
+              <p><a href="https://www.mdpi.com/1424-8220/20/10/2758/pdf" target="_blank" rel="noreferrer">PDF (open access)</a></p>
+            </li>
+            <li class="publication-item">
+              <h2>Replicating the Suggestive Avoidance Model for Robot Repeated Obstruction Prevention in a Spanish University</h2>
+              <p class="citation">Du, Kanghui, D. Brsci&#263;, A. G. Ana&#237;s, T. Kanda, and A. Sanfeliu. Submitted to ACM THRI, 2025.</p>
+              <p class="abstract">Extends prior suggestive avoidance work by examining repeated obstruction prevention in a new university setting.</p>
+            </li>
+          </ol>
+        </div>
+      </template>
+<template id="content-projects"><h2>Research expeditions</h2><p class="intro">Social intelligence, built and studied in the real world.</p><article><span class="tag">JST Moonshot · Goal 1</span><h3>An avatar-symbiotic society</h3><p>Contributing to the HRI Lab’s research on moral computing within Hiroshi Ishiguro’s project, exploring how robots and cybernetic avatars can interact appropriately in everyday environments.</p><a href="https://www.jst.go.jp/moonshot/en/program/goal1/11_ishiguro.html" target="_blank" rel="noreferrer">Explore the official project</a></article><article><span class="tag">JST CREST · 2017–2023</span><h3>Symbiotic robots in public spaces</h3><p>Research into moral interaction and socially aware behavior within Takayuki Kanda’s project, Human-Robot Interaction for Symbiotic Robots in a Public Space in a City.</p><a href="https://www.robot.soc.i.kyoto-u.ac.jp/en/research/english-crest-project.html" target="_blank" rel="noreferrer">Explore the research</a></article></template>
+<template id="content-workshop"><h2>The automaton workshop</h2><p class="intro">Teaching machines how to share our world.</p><article><span class="tag">Current research</span><h3>VLMs, LLMs & robot interaction</h3><p>I design robot interaction systems using vision-language and large language models, with an emphasis on communicating intent and behaving naturally in public environments.</p></article><article><span class="tag">Social robot navigation</span><h3>A little movement says a lot</h3><p>My research explores how robots can respond to obstruction and signal sudden stops through human-inspired motion.</p><button class="text-button" data-open="publications">Read the research papers</button></article><article><span class="tag">Teaching & experience</span>
+        <div class="section-label">teaching</div>
+        <div class="section-body">
+          <div class="two-column">
+            <div>
+              <p>
+                At Kyoto University, I worked as a Teaching Assistant for Introduction to Artificial Intelligence,
+                Human-Robot Interaction, Practice of Information Systems, Design Principles for Information and
+                Communication Technology, and ILAS Seminar.
+              </p>
+              <p>
+                Teaching has been an important part of my academic work, helping me support students from diverse
+                backgrounds while refining how I explain research ideas and technical systems.
+              </p>
+            </div>
+            <div class="notes-box">
+              <h3>Awards & Honors</h3>
+              <ul>
+                <li>JSPS DC1 Research Fellow</li>
+                <li>JSPS Grant, 220,000 JPY, Role: PI</li>
+                <li>JLPT N1</li>
+                <li>ACM-ICPC Asia Beijing Regional Bronze Medal</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </article></template>
+<template id="content-contact"><h2>Send a raven</h2>
+        <div class="section-label">contact</div>
+        <div class="section-body">
+          <p>
+            If you are interested in human-robot interaction, socially aware navigation, or collaboration on
+            embodied AI research, feel free to reach out.
+          </p>
+          <div class="contact-grid">
+            <a href="mailto:du.kanghui.2n@kyoto-u.ac.jp">du.kanghui.2n@kyoto-u.ac.jp</a>
+            <a href="tel:+817038477996">+81-70-3847-7996</a>
+            <a href="https://scholar.google.com/citations?user=IefMhxsAAAAJ&hl=en" target="_blank" rel="noreferrer">Google Scholar Profile</a>
+          </div>
+        </div>
+      </template><noscript><div class="noscript">Explore all research and publications on the <a href="../index.html">classic homepage</a>.</div></noscript></body></html>
