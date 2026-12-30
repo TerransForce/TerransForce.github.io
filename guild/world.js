@@ -1,5 +1,5 @@
 import { performanceAt, drawActor, pickupSeconds, artwork, conversation } from './receptionist.js?v=10';
-import { outside, visitors, passers } from './visitors.js?v=1';
+import { outside, visitors, atNoticeboard } from './visitors.js?v=2';
 const W = 1672,
   H = 941,
   center = 836,
@@ -205,9 +205,11 @@ export async function createWorld(stage, choose) {
   const still = () => reduced.matches && !replay;
   const born = performance.now();
   let greeting = born + 180;
+  let hallTime = 0;
   let reaction, presented, flyby;
   let nextFlyer = 0;
   function loadHall() {
+    load('reader').then(refresh);
     if (!reduced.matches) {
       load('sky');
       load('travellers');
@@ -319,6 +321,7 @@ export async function createWorld(stage, choose) {
       s: scale,
       l: clamp(cx - x * scale, width - W * scale, 0),
       b: clamp(cy - y * scale, horizon - H * scale, 0),
+      hall: mode === 'hall' ? 1 : 0,
       reading,
     };
   }
@@ -380,6 +383,8 @@ export async function createWorld(stage, choose) {
     const t = still() ? 0 : now / 1000;
     const age = still() ? 5 : (now - since) / 1000;
     const follow = still() ? 1 : 1 - Math.exp(-Math.min(100, now - last) / 145);
+    if (mode === 'hall' && !reduced.matches)
+      hallTime += Math.max(0, now - Math.max(last, since, born)) / 1000;
     last = now;
     lookX = mix(lookX, still() ? 0 : mouseX, follow);
     lookY = mix(lookY, still() ? 0 : mouseY, follow);
@@ -421,7 +426,6 @@ export async function createWorld(stage, choose) {
       if (!reduced.matches) {
         if (flyby && elapsed - flyby.at > 6.1) flyby = null;
         outside(c, art.sky, elapsed, flyby);
-        passers(c, art.travellers, elapsed, salon);
       }
       if ((actor.sheet === 'post' && actor.i >= 2) || (actor.sheet === 'seal' && actor.i < 4)) {
         emptyInkwell(c, salon);
@@ -464,7 +468,13 @@ export async function createWorld(stage, choose) {
         c.drawImage(salon, 0, 0, W, H);
         c.restore();
       }
-      if (!reduced.matches) visitors(c, art.travellers, art.guests, elapsed, salon);
+      // Fade nearby visitors out as the camera moves past them to a close-up.
+      if (camera.hall > 0.5) {
+        c.save();
+        c.globalAlpha = smooth((camera.hall - 0.5) * 2);
+        visitors(c, art, reduced.matches ? 0 : hallTime, salon);
+        c.restore();
+      }
       lighting(t, l, b, s);
       c.restore();
       if (mode === 'hall') {
@@ -521,6 +531,7 @@ export async function createWorld(stage, choose) {
       return mode === 'talk' ? 'takeChat' : 'take';
     const x = (e.clientX - camera.l) / camera.s,
       y = (e.clientY - camera.b) / camera.s;
+    if (mode === 'hall' && camera.hall > 0.75 && art.reader && atNoticeboard(x, y)) return 'news';
     if (
       !reduced.matches &&
       !flyby &&

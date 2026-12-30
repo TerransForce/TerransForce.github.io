@@ -1,5 +1,5 @@
-// Coordinates are in the painted room. Split the glass at the leading,
-// and keep the travellers in the aisles between counter and back wall.
+// Room coordinates. The glass is behind reception. The noticeboard reader
+// and the visitor at the owl stand are both on the public side of the desk.
 const glass = new Path2D();
 for (const [a, b] of [
   [570, 625],
@@ -46,12 +46,6 @@ for (const x of [569, 1052]) {
     diamonds.lineTo(x, y + 108);
   }
 }
-const aisle = new Path2D(
-  'M115 312 H1556 V680 H1493 V558 L1466 541 L1424 531 H260 L192 547 L177 558 V684 H115 Z',
-);
-const furniture = new Path2D(
-  'M237 537 V497 H257 V484 H282 V452 H307 V482 H353 V494 H364 V507 H375 V540 Z M374 540 Q376 518 401 514 V505 H409 L410 514 Q433 515 436 540 Z M1248 538 L1261 509 H1270 L1310 429 L1344 410 L1335 456 L1280 508 V530 H1295 V494 H1418 V540 Z M1439 280 L1506 267 L1587 309 L1591 488 H1442 V426 L1460 401 Z',
-);
 const mapTable = new Path2D('M1241 941 V790 Q1223 727 1509 694 L1507 669 L1588 661 L1672 638 V941 Z');
 function flight(c, sky, elapsed, kind, direction, duration, scale, level, drift) {
   if (elapsed < 0 || elapsed >= duration) return;
@@ -132,79 +126,104 @@ export function outside(c, sky, time, visitor) {
   c.restore();
 }
 
-function guest(c, art, side, kind, x, y, size, frame, pivot) {
-  const s = size / 428;
+// Keep the boots in one place as she compares the sealed sheet with the
+// board. The columns have different registration points under the heels.
+const reader = { x: 266, floor: 908, scale: 0.815 };
+const boot = [232, 206, 206];
+const reading = [
+  [0, 2],
+  [0.85, 3],
+  [2.2, 4],
+  [3.7, 3],
+  [3.98, 2],
+  [4.17, 1],
+  [4.36, 5],
+  [5.18, 0],
+  [7.4, 1],
+  [7.68, 2],
+  [9.5, 3],
+  [10.72, 4],
+  [12.35, 3],
+  [12.58, 2],
+  [12.8, 1],
+  [13, 5],
+  [14.7, 0],
+  [16.65, 1],
+  [16.92, 2],
+];
+export function atNoticeboard(x, y) {
+  const dx = (x - reader.x) / reader.scale;
+  const h = (reader.floor - y) / reader.scale;
+  if (h < 0 || h > 595) return false;
+  if (h > 495) return dx > -66 && dx < 116;
+  if (h > 340) return dx > -136 && dx < 106;
+  if (h > 130) return dx > -90 && dx < 125;
+  return Math.abs(dx) < 54;
+}
+function noticeboardReader(c, sheet, time) {
+  const phase = time % 18.2;
+  const frame = reading.findLast(([at]) => at <= phase)[1];
+  const col = frame % 3,
+    row = Math.floor(frame / 3);
   c.save();
-  c.translate(x, y);
-  c.scale(side * s, s);
-  const sx = Math.round(frame * 443.5);
-  c.drawImage(art, sx + 2, kind * 445, 439, 442, -pivot, -437, 439, 442);
+  c.translate(reader.x, reader.floor);
+  c.scale(reader.scale, reader.scale);
+  c.save();
+  c.scale(115, 16);
+  const shadow = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+  shadow.addColorStop(0, '#1a0714db');
+  shadow.addColorStop(1, '#1a071400');
+  c.fillStyle = shadow;
+  c.fillRect(-1, -1, 2, 2);
+  c.restore();
+  c.drawImage(sheet, col * 418, row * 627, 418, 627, -boot[col], -609, 418, 627);
   c.restore();
 }
-function walk(c, art, time, side, kind, x, floor, size) {
-  const stride = time * (kind === 0 ? 0.87 : 1);
-  const frame = [1, 2, 3, 0][Math.floor(stride * 4) % 4];
-  const y = floor + 4.2 * Math.cos(stride * 4 * Math.PI);
-  const pivot = kind === 0 ? [232, 241, 229, 235][frame] : [222, 219, 223, 217][frame];
-  guest(c, art, side, kind, x, y, size, frame, pivot);
-}
-
-// Cross the rear aisle, behind Mia and the objects on the counter.
-export function passers(c, art, time, salon) {
-  const t = (time % 26) - 7.3,
-    lap = Math.floor(time / 26);
-  if (!art || t < 0 || t > 10) return;
-  const side = lap % 2 ? 1 : -1,
-    kind = lap % 2;
+// Only the dwarf (bottom row) enters from the right. He stops to look at
+// the clockwork owl from across the map table and leaves by the same door.
+function owlVisitor(c, art, time, salon) {
+  const t = (time % 26) - 7;
+  if (!art.travellers || !art.guests || t < 0 || t >= 11) return;
+  const distance = Math.min(t, 11 - t);
+  const walking = distance < 2.15;
+  const progress = Math.min(1, distance / 2.15);
+  const x = 1874 - 419 * progress;
+  const floor = 915 - 30 * progress;
+  const beat = distance - 2.15;
+  const frame = walking
+    ? [1, 2, 3, 0][Math.floor(t * 4) % 4]
+    : beat < 0.18
+      ? 0
+      : beat < 0.38
+        ? 1
+        : beat < 1.01
+          ? 2
+          : 3;
+  const pivot = walking ? [222, 219, 223, 217][frame] : [231, 225, 218, 218][frame];
+  const y = floor + (walking ? 4 * Math.cos(t * 4 * Math.PI) : 0);
+  const side = beat < 0.38 && t > 5.5 ? 1 : -1;
   c.save();
-  c.clip(aisle);
-  const x = 836 + side * (t / 10 - 0.5) * 1850;
-  c.globalAlpha = Math.max(0, Math.min(1, (680 - Math.abs(x - 836)) / 145));
-  walk(c, art, t, side, kind, x, 672, kind ? 275 : 329);
-  c.globalAlpha = 1;
-  c.clip(furniture);
+  c.translate(x, y);
+  c.scale((side * 350) / 428, 350 / 428);
+  c.drawImage(
+    walking ? art.travellers : art.guests,
+    Math.round(frame * 443.5) + 2,
+    445,
+    439,
+    442,
+    -pivot,
+    -437,
+    439,
+    442,
+  );
+  c.restore();
+  c.save();
+  c.clip(mapTable);
   c.drawImage(salon, 0, 0, 1672, 941);
   c.restore();
 }
 
-// In the foreground guests stop briefly at the ends of the desk.
-export function visitors(c, art, resting, time, salon) {
-  const lap = Math.floor(time / 13),
-    t = time % 13;
-  if (!art || !resting || t < 0.45 || t > 8.95) return;
-  const side = lap % 2 ? -1 : 1,
-    kind = (lap + Math.floor(lap / 2)) % 2;
-  const progress = Math.min(1, (t - 0.45) / 2.15, (8.95 - t) / 2.15);
-  const x = 836 + side * (-1030 + progress * (kind ? 419 : 436));
-  const floor = 915 - 30 * progress;
-  const size = kind ? 350 : 432;
-  c.save();
-  c.fillStyle = '#1a0819a6';
-  c.beginPath();
-  c.ellipse(x, floor, 112, 13, 0, 0, 2 * Math.PI);
-  c.fill();
-  if (progress < 1) {
-    walk(c, art, t, t > 6.8 ? -side : side, kind, x, floor, size);
-  } else {
-    // Settle both feet, turn towards the desk and look up.
-    const beat = Math.min(t - 2.6, 6.8 - t);
-    const frame = beat < 0.18 ? 0 : beat < 0.38 ? 1 : beat < 1.01 ? 2 : 3;
-    const pivot = kind ? [231, 225, 218, 218][frame] : [247, 240, 221, 219][frame];
-    guest(
-      c,
-      resting,
-      beat < 0.38 && t > 4.7 ? -side : side,
-      kind,
-      x,
-      floor,
-      size + 1.5 * Math.sin(t * 2),
-      frame,
-      pivot,
-    );
-  }
-  if (side < 0) {
-    c.clip(mapTable);
-    c.drawImage(salon, 0, 0, 1672, 941);
-  }
-  c.restore();
+export function visitors(c, art, time, salon) {
+  if (art.reader) noticeboardReader(c, art.reader, time);
+  owlVisitor(c, art, time, salon);
 }

@@ -326,7 +326,7 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=10');
+  const { createWorld } = await import('./world.js?v=11');
   world = await createWorld(stage, (key) => {
     if (key === 'take') $('#choices button')?.click();
     else if (key === 'takeChat') chat.take();
