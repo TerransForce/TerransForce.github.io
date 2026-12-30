@@ -1,6 +1,7 @@
 import { chapters } from './chapters.js?v=9';
 import { deliver, notices } from './letter.js?v=9';
 import './sound.js?v=9';
+import { connectMia } from './mia.js?v=1';
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const hall = $('#hall');
@@ -35,7 +36,7 @@ const topics = {
     'Tap the parchment to send Kanghui a message.',
   ],
 };
-const mira = 'Mira · Guild receptionist';
+const mia = 'Mia · Guild receptionist';
 const stations = {
   reception: ['Reception', 'Welcome! What would you like to know about Kanghui?'],
   news: ['Noticeboard', 'Conferences, session chairing and academic service.'],
@@ -56,6 +57,10 @@ const waitFor = async (id, ms) => {
   await pause(ms);
   return id === sequence;
 };
+const chat = connectMia(
+  (key, index) => retrieve(key, false, index),
+  (phase, mood) => world?.react(phase, mood),
+);
 
 function setView(next, topic, replay = false) {
   view = next;
@@ -71,6 +76,7 @@ function setView(next, topic, replay = false) {
   $('#back').textContent =
     next === 'hall' || next === 'talk' || next === 'zoom' ? 'Guild hall' : stations[station][0];
   dialogue.hidden = !['talk', 'fetch', 'offer', 'sealed', 'writing'].includes(next);
+  chat.display(next === 'talk' && station === 'reception');
   reader.hidden = next !== 'book';
   letter.hidden = next !== 'letter';
   world?.set(next, station, topic, replay);
@@ -99,10 +105,14 @@ function talk() {
     ? Object.keys(topics).map((key) => [topics[key][0], () => retrieve(key)])
     : [
         ['Open ' + topics[station][0], () => openBook(station)],
-        ['Ask Mira', () => visit('reception', station)],
+        ['Ask Mia', () => visit('reception', station)],
       ];
-  speak(atDesk ? mira : stations[station][0], stations[station][1], options);
-  $('#choices button').focus({ preventScroll: true });
+  speak(atDesk ? mia : stations[station][0], stations[station][1], options);
+  if (atDesk && !reduced.matches) {
+    if (chat.visible()) world?.prepareChat();
+    if (!$('#speech').hidden) world?.react('welcome');
+  }
+  (chat.visible() ? dialogue : $('#choices button')).focus({ preventScroll: true });
 }
 
 async function visit(key, request, startPage = 0) {
@@ -124,25 +134,26 @@ function read(key, startPage) {
 }
 async function retrieve(key, replay = false, startPage = 0) {
   const id = ++sequence;
-  if (!world) return read(key, startPage);
+  if (!world || (!replay && world.holding(key))) return read(key, startPage);
+  if (chat.visible()) chat.display(false);
   const loading = setTimeout(() => {
     if (id !== sequence) return;
     dialogue.hidden = false;
-    speak(mira, topics[key][1], [['Skip animation', () => read(key, startPage)]]);
+    speak(mia, topics[key][1], [['Skip animation', () => read(key, startPage)]]);
   }, 500);
   const [ready] = await Promise.all([world.prepare(key), pause(world.finishGreeting())]);
   clearTimeout(loading);
   if (id !== sequence) return;
   if (!ready) return read(key, startPage);
   setView('fetch', key, replay);
-  speak(mira, topics[key][1], [['Skip animation', () => read(key, startPage)]]);
+  speak(mia, topics[key][1], [['Skip animation', () => read(key, startPage)]]);
   $('#back').focus({ preventScroll: true });
   if (replay || !reduced.matches) {
     await new Promise((resolve) => setTimeout(resolve, world.pickupSeconds(key) * 1000));
   }
   if (id !== sequence) return;
   setView('offer', key);
-  speak(mira, topics[key][2], [
+  speak(mia, topics[key][2], [
     [key === 'contact' ? 'Write a letter' : 'Open ' + topics[key][0], () => read(key, startPage)],
     [reduced.matches ? 'Play animation' : 'Replay', () => retrieve(key, true, startPage)],
   ]);
@@ -173,7 +184,7 @@ function renderPages() {
 function openBook(key, start = 0) {
   sequence++;
   pages = chapters(key);
-  page = start;
+  page = start - (start % spread());
   $('#volume').textContent = topics[key][0];
 
   $('#book').dataset.topic = key;
@@ -240,16 +251,16 @@ form.addEventListener('submit', async (event) => {
   world?.inscribe(fields.subject || fields.name, fields.message);
   setView('writing');
   dialogue.focus({ preventScroll: true });
-  speak(mira, 'I’m sending your letter…');
+  speak(mia, 'I’m sending your letter…');
   const [result] = await Promise.all([deliver(form.action, fields), pause(1250)]);
   if (result === 'accepted') {
     form.reset();
     // Start the sealing gesture only after a positive response.
     world?.seal();
-    speak(mira, 'A touch of sealing wax…');
+    speak(mia, 'A touch of sealing wax…');
     await pause(1850);
     setView('sealed');
-    speak(mira, 'Your letter was accepted for delivery to Kanghui. Thank you!', [
+    speak(mia, 'Your letter was accepted for delivery to Kanghui. Thank you!', [
       ['Write another', () => compose()],
       ['Back to reception', talk],
     ]);
@@ -306,7 +317,8 @@ window.addEventListener('resize', () => {
 function route() {
   if (sending) return;
   const key = location.hash.slice(1);
-  if (key === 'experience') visit('reception', 'about', 2);
+  if (key === 'talk') visit('reception');
+  else if (key === 'experience') visit('reception', 'about', 2);
   else if (key === 'workshop') visit('reception', 'teaching');
   else if (Object.hasOwn(topics, key)) visit('reception', key);
   else returnToHall();
@@ -314,9 +326,10 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=9');
+  const { createWorld } = await import('./world.js?v=10');
   world = await createWorld(stage, (key) => {
     if (key === 'take') $('#choices button')?.click();
+    else if (key === 'takeChat') chat.take();
     else if (view === 'talk') {
       if (station === 'reception') retrieve(key);
       else openBook(key);

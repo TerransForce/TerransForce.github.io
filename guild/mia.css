@@ -1,0 +1,249 @@
+#dialogue.chat {
+  --chat-gold: #f2cf93;
+  padding: min(5dvh, 40px) 3vw max(2.4dvh, env(safe-area-inset-bottom));
+  max-height: 61dvh;
+  background: linear-gradient(transparent, #101917ee 15%, #0d1d20fa 66%, #0d181f);
+}
+.chat #speaker {
+  color: var(--chat-gold);
+  font-size: 12px;
+  letter-spacing: 0.19em;
+}
+.chat #speech {
+  font:
+    600 clamp(20px, 2.4vw, 32px)/1.16 Guild,
+    Georgia,
+    serif;
+}
+#mia,
+.chat #choices {
+  width: min(100%, 745px);
+  margin-inline: auto;
+  font:
+    15px/1.48 system-ui,
+    sans-serif;
+}
+#mia {
+  text-align: left;
+}
+.chat:has(#mia-log:not([hidden])) #speaker {
+  display: none;
+}
+#voice-cast {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #f6dfb5;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  margin: 0.55em auto;
+}
+#voice-cast button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e7bf7b99;
+  background: #172e2ef0;
+  color: #f5e0b8;
+  border-radius: 50%;
+  font:
+    600 18px Guild,
+    Georgia,
+    serif;
+}
+#voice-cast button:hover,
+#voice-cast button[aria-pressed='true'] {
+  background: var(--chat-gold);
+  color: #251b10;
+}
+#voice-cast button:disabled {
+  opacity: 0.46;
+  cursor: wait;
+}
+#mia-log {
+  margin: 0.45em 0 0.8em;
+  max-height: min(22dvh, 245px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #bb9959 transparent;
+  overflow-wrap: anywhere;
+  padding-inline: 0.4em;
+}
+#mia-log article + article {
+  margin-top: 0.75em;
+  padding-top: 0.75em;
+  border-top: 1px solid #f6db9130;
+}
+#mia-log p {
+  display: grid;
+  grid-template-columns: 3.1em auto;
+  color: #fff4da;
+  margin: 0.28em 0;
+}
+#mia-log b {
+  color: var(--chat-gold);
+  font-variant: small-caps;
+}
+#mia-log p:first-child,
+#mia-log p:first-child b {
+  color: #b9d7d2;
+}
+#mia-log article div {
+  margin: 5px 0 0 3.1em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+#mia-log a,
+#mia-log button,
+#mia-clear {
+  font-size: 14px;
+  color: var(--chat-gold);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+#mia-log .checking {
+  color: #d8c297;
+  font-style: italic;
+}
+#mia-question {
+  display: flex;
+  align-items: stretch;
+  border-radius: 5px;
+  border: 1px solid #f4ce88;
+  background: #0c141aca;
+  box-shadow: 0 3px 14px #06080877;
+  padding: 4px;
+}
+#mia-question:focus-within {
+  box-shadow: 0 0 0 3px #bf8e3955;
+}
+#ask {
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  min-width: 0;
+  flex: 1;
+  color: #fff8e9;
+  padding: 6px 0.72em;
+  outline: none;
+  border: none;
+  background: none;
+}
+#ask::placeholder {
+  color: #c0c6be;
+}
+#mia-question button {
+  background: #f4d494;
+  color: #251b10;
+  border-radius: 3px;
+  padding: 0.46em 1.2em;
+  font:
+    700 19px/1.34 Guild,
+    Georgia,
+    serif;
+}
+#mia-question button:hover {
+  background: #ffe9b6;
+}
+#mia-question button:disabled {
+  opacity: 0.58;
+  cursor: progress;
+}
+#mia-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  align-items: baseline;
+  font-size: 12px;
+  color: #becbc6;
+  margin: 0.6em 0.22em 0.4em;
+}
+#mia-clear {
+  flex: none;
+  font-size: 12px;
+}
+.chat #choices {
+  gap: 0.2em;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+#dialogue.chat #choices button {
+  color: #f6dfb5;
+  font:
+    600 clamp(16px, 1.4vw, 20px)/1.12 Guild,
+    Georgia,
+    serif;
+  background: transparent;
+  padding: 0.45em 0.25em;
+  border: 0;
+  box-shadow: none;
+}
+#dialogue.chat #choices button:hover,
+#mia-log button:hover,
+#mia-log a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (max-width: 580px) {
+  #dialogue.chat {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #mia-log {
+    font-size: 14px;
+    max-height: 22dvh;
+  }
+  #mia-question button {
+    font-size: 17px;
+    padding-inline: 0.65em;
+  }
+  #ask {
+    padding-inline: 0.38em;
+  }
+  #mia-info {
+    font-size: 11px;
+  }
+  .chat #choices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  #dialogue.chat #choices button {
+    padding: 0.4em 0;
+  }
+}
+@media (max-height: 715px) {
+  #dialogue.chat {
+    padding-top: 18px;
+  }
+  #mia-log {
+    margin-top: 0;
+    max-height: 20dvh;
+  }
+  #dialogue.chat #choices button {
+    padding-block: 5px;
+  }
+}
+@media (max-height: 560px) {
+  #dialogue.chat {
+    padding-block: 12px 6px;
+    max-height: 72dvh;
+  }
+  #dialogue.chat:has(#ask:focus) :is(#choices, #voice-cast) {
+    display: none;
+  }
+  #mia-log {
+    margin: 0.2em auto;
+    max-height: 27dvh;
+    font-size: 14px;
+    line-height: 1.36;
+  }
+  #mia-info {
+    margin-bottom: 0;
+  }
+  .chat #speech {
+    font-size: 18px;
+  }
+}

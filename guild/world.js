@@ -1,4 +1,5 @@
-import { performanceAt, drawActor, pickupSeconds, artwork } from './receptionist.js?v=9';
+import { performanceAt, drawActor, pickupSeconds, artwork, conversation } from './receptionist.js?v=10';
+import { outside, visitors, passers } from './visitors.js?v=1';
 const W = 1672,
   H = 941,
   center = 836,
@@ -94,7 +95,7 @@ function blink(c, t) {
   }
 }
 
-// Loose objects on the counter stay in the room until Mira takes them.
+// Loose objects on the counter stay in the room until Mia takes them.
 function roll(c) {
   c.save();
   c.translate(1130, 528);
@@ -202,7 +203,48 @@ export async function createWorld(stage, choose) {
   let letter = [];
   let replay = false;
   const still = () => reduced.matches && !replay;
-  let greeting = performance.now() + 180;
+  const born = performance.now();
+  let greeting = born + 180;
+  let reaction, presented, flyby;
+  let nextFlyer = 0;
+  function loadHall() {
+    if (!reduced.matches) {
+      load('sky');
+      load('travellers');
+      load('guests');
+    }
+    refresh();
+  }
+  function react(phase, mood) {
+    const now = performance.now();
+    const prior = reaction?.phase === 'lookup' ? reaction.at : now - 1200;
+    presented = null;
+    reaction = null;
+    if (mode !== 'talk' || station !== 'reception' || phase === 'idle' || still()) return;
+    greeting = now - 2000;
+    const cue = { phase, mood, prior, at: phase === 'answer' ? Math.max(prior + 1150, now) : now };
+    reaction = cue;
+    if (phase === 'answer' && artwork(mood).length) {
+      prepare(mood).then((ok) => {
+        if (ok) cue.fetchAt = Math.max(performance.now(), cue.at + 3750);
+      });
+    }
+    refresh();
+  }
+  function speaking(now, t) {
+    if (!reaction || still()) return;
+    const { phase, prior, mood, at, fetchAt } = reaction;
+    if (now >= fetchAt) {
+      const pose = performanceAt('fetch', mood, (now - fetchAt) / 1000, t, 0, 3, false);
+      if (pose.book) presented = mood;
+      return pose;
+    }
+    const pose =
+      now < at
+        ? conversation('lookup', (now - prior) / 1000, t)
+        : conversation(phase, (now - at) / 1000, t, mood);
+    if (pose && art[pose.sheet]) return pose;
+  }
   paint('desk')
     .then((img) => {
       table = img;
@@ -242,6 +284,7 @@ export async function createWorld(stage, choose) {
       cx = width / 2,
       cy = height / 2;
     let reading = 0;
+    let horizon = height;
     if (mode === 'hall') {
       cx += panX - lookX * 11;
       // Keep the desk and the talk control above the profile on wide displays.
@@ -258,9 +301,10 @@ export async function createWorld(stage, choose) {
       cy = height * 0.4;
     } else {
       // Reserve room for all dialogue rows, including translated/wrapped text.
-      const giving = isOffer();
+      const giving = isOffer() || (mode === 'talk' && !!reaction);
       const room = height - (dialogHeight || height * 0.24);
-      const top = height * (width < 640 ? 0.126 : 0.07);
+      if (mode === 'talk') horizon = Math.min(height, room + 64);
+      const top = height * (width < 640 ? 0.1 : 0.07);
       const span = Math.min(room - top, height * 0.685);
       scale = Math.max(base, Math.min(width * 0.94, span) / size);
       y = desk;
@@ -274,7 +318,7 @@ export async function createWorld(stage, choose) {
     return {
       s: scale,
       l: clamp(cx - x * scale, width - W * scale, 0),
-      b: clamp(cy - y * scale, height - H * scale, 0),
+      b: clamp(cy - y * scale, horizon - H * scale, 0),
       reading,
     };
   }
@@ -341,12 +385,15 @@ export async function createWorld(stage, choose) {
     lookY = mix(lookY, still() ? 0 : mouseY, follow);
     // Keep the held volume in her hands as the camera moves into it.
     if (!isDesk() || !actor) {
-      actor = performanceAt(mode, topic, age, t, lookX, (now - greeting) / 1000, still());
+      actor =
+        speaking(now, t) || performanceAt(mode, topic, age, t, lookX, (now - greeting) / 1000, still());
       if (!art[actor.sheet]) actor = performanceAt('hall', null, 0, t, 0, 3, true);
       // Fit the character independently of the hall's cover crop on narrow screens.
-      const fit = Math.min(1, width / (base * 380));
+      // The lower dialogue can leave less than one portrait's height in landscape.
+      const available = mode === 'talk' && station === 'reception' ? height - dialogHeight - 12 : Infinity;
+      const fit = Math.min(1, width / (base * 380), Math.max(0.4, available / (base * 372)));
       if (fit < 1) {
-        const edge = actor.sheet === 'wave' ? 551 : 533;
+        const edge = ['wave', 'ponder', 'reply'].includes(actor.sheet) ? 551 : 533;
         actor.q *= fit;
         actor.y = edge + (actor.y - edge) * fit;
         if (actor.book) {
@@ -362,10 +409,20 @@ export async function createWorld(stage, choose) {
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.imageSmoothingQuality = 'medium';
     if (reading < 1 || !table) {
+      if (b + H * s < height) {
+        c.fillStyle = '#101917';
+        c.fillRect(0, Math.floor(b + H * s) - 1, width, height);
+      }
       c.save();
       c.translate(l, b);
       c.scale(s, s);
       c.drawImage(salon, 0, 0, W, H);
+      const elapsed = (now - born) / 1000;
+      if (!reduced.matches) {
+        if (flyby && elapsed - flyby.at > 6.1) flyby = null;
+        outside(c, art.sky, elapsed, flyby);
+        passers(c, art.travellers, elapsed, salon);
+      }
       if ((actor.sheet === 'post' && actor.i >= 2) || (actor.sheet === 'seal' && actor.i < 4)) {
         emptyInkwell(c, salon);
       }
@@ -407,6 +464,7 @@ export async function createWorld(stage, choose) {
         c.drawImage(salon, 0, 0, W, H);
         c.restore();
       }
+      if (!reduced.matches) visitors(c, art.travellers, art.guests, elapsed, salon);
       lighting(t, l, b, s);
       c.restore();
       if (mode === 'hall') {
@@ -455,14 +513,26 @@ export async function createWorld(stage, choose) {
   function pick(e) {
     if (!camera) return;
     if (
-      mode === 'offer' &&
+      (mode === 'offer' || (mode === 'talk' && presented && actor?.book)) &&
       offer &&
       Math.abs(e.clientX - offer.x) < offer.r * 0.48 &&
       Math.abs(e.clientY - offer.y) < offer.height * 0.55
     )
-      return 'take';
+      return mode === 'talk' ? 'takeChat' : 'take';
     const x = (e.clientX - camera.l) / camera.s,
       y = (e.clientY - camera.b) / camera.s;
+    if (
+      !reduced.matches &&
+      !flyby &&
+      art.sky &&
+      (mode === 'hall' || (mode === 'talk' && station === 'reception' && !actor?.away)) &&
+      x > 570 &&
+      x < 1106 &&
+      y > 65 &&
+      y < 490 &&
+      (y < 192 || Math.abs(x - center) > (y < 350 ? 98 : 176))
+    )
+      return x < center ? 'west' : 'east';
     let k;
     if (x < 222 && y > 194 && y < 572) k = 'news';
     if (
@@ -529,7 +599,14 @@ export async function createWorld(stage, choose) {
     if (!e.isPrimary) return;
     const key = drag && !drag.moved && pick(e);
     drag = null;
-    if (key === 'greet') {
+    if (key === 'west' || key === 'east') {
+      flyby = {
+        kind: nextFlyer++ % 3,
+        side: key === 'west' ? 1 : -1,
+        at: (performance.now() - born) / 1000,
+      };
+      canvas.style.cursor = 'default';
+    } else if (key === 'greet') {
       if (performance.now() - greeting > 1900) greeting = performance.now();
     } else if (key) choose(key);
   };
@@ -542,6 +619,8 @@ export async function createWorld(stage, choose) {
     return greeting + 1900 - now;
   }
   function set(next, where, key, playOnce = false) {
+    reaction = presented = null;
+    if (next === 'zoom' && where === 'reception' && !reduced.matches) load('reply');
     replay = next === 'fetch' && playOnce;
     if (
       (next === 'zoom' &&
@@ -576,14 +655,20 @@ export async function createWorld(stage, choose) {
     const h = dialogue.offsetHeight;
     if (h !== dialogHeight) {
       dialogHeight = h;
+      if (mode === 'talk' && camera && !duration) {
+        from = camera;
+        start = performance.now();
+        duration = 360;
+      }
       refresh();
     }
   });
   observer.observe(dialogue);
   window.addEventListener('resize', resize);
-  reduced.addEventListener('change', refresh);
+  reduced.addEventListener('change', loadHall);
   resize();
   render(performance.now());
+  loadHall();
   stage.classList.add('ready');
   prepare(location.hash.slice(1) || 'about');
   function inscribe(subject, body) {
@@ -594,5 +679,15 @@ export async function createWorld(stage, choose) {
     mode = 'sealing';
     refresh();
   }
-  return { set, prepare, pickupSeconds, finishGreeting, inscribe, seal };
+  return {
+    set,
+    prepare,
+    pickupSeconds,
+    finishGreeting,
+    inscribe,
+    seal,
+    react,
+    prepareChat: () => Promise.all([load('ponder'), load('reply')]),
+    holding: (key) => presented === key && !!actor?.book,
+  };
 }

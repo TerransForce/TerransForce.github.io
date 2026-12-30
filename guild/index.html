@@ -9,8 +9,9 @@
   <link rel="preload" href="mira-wave.webp" as="image">
   <link rel="stylesheet" href="guild.css?v=9">
   <link rel="stylesheet" href="pages.css?v=9">
+  <link rel="stylesheet" href="mia.css?v=1">
   <link rel="preload" href="garamond.woff2" as="font" type="font/woff2" crossorigin>
-  <script type="module" src="guild.js?v=9"></script>
+  <script type="module" src="guild.js?v=10"></script>
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -25,11 +26,11 @@
   <symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></symbol>
 </defs></svg>
 <main id="stage" data-view="hall">
-  <canvas aria-label="Drag to look around the guild. Choose a destination below."></canvas>
+  <canvas aria-label="Drag to look around the guild. Tap a window to watch the sky. Choose a destination below."></canvas>
   <div id="hall">
     <button data-open="news" class="spot"><span>News</span></button>
     <button data-open="publications" class="spot"><span>Publications</span></button>
-    <button data-open="reception" class="spot"><svg><use href="#i-reception"/></svg><span>Talk to Mira</span></button>
+    <button data-open="reception" class="spot"><svg><use href="#i-reception"/></svg><span>Talk to Mia</span></button>
     <button data-open="teaching" class="spot"><span>Teaching</span></button>
     <button data-open="projects" class="spot"><span>Projects</span></button>
   </div>
@@ -78,6 +79,24 @@
   </nav>
   <section id="dialogue" tabindex="-1" hidden>
     <div aria-live="polite"><strong id="speaker"></strong><p id="speech"></p></div>
+    <div id="mia" hidden>
+      <div id="voice-cast" role="group" aria-label="Audition Mia’s voice" hidden>
+        <span>Voice preview</span>
+        <button type="button" aria-pressed="false" data-voice="A">A</button>
+        <button type="button" aria-pressed="false" data-voice="B">B</button>
+        <button type="button" aria-pressed="false" data-voice="C">C</button>
+        <button type="button" aria-pressed="false" data-voice="D">D</button>
+      </div>
+      <div id="mia-log" role="log" aria-label="Conversation with Mia" tabindex="0" hidden></div>
+      <form id="mia-question">
+        <input id="ask" aria-label="Ask Mia about Kanghui" placeholder="What does Kanghui study?" maxlength="320" autocomplete="off" required enterkeyhint="send">
+        <button type="submit">Ask Mia <span aria-hidden="true">✧</span></button>
+      </form>
+      <div id="mia-info">
+        <span>AI answers from Kanghui’s public profile · Please leave out private details.</span>
+        <button type="button" id="mia-clear" hidden>Clear chat</button>
+      </div>
+    </div>
     <div id="choices"></div>
   </section>
   <section id="reader" hidden aria-label="Reading desk">

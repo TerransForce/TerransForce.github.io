@@ -64,7 +64,7 @@ function deliverItem(a, topic, t) {
   const stride = Math.sin(distance * Math.PI * 5) * Math.sin(distance * Math.PI);
   const duck = sheet === 'record' ? step(a, 0.16, 0.45) - step(a, 0.59, 0.97) : 0;
   const x = mix(home, target, distance);
-  // The skyline recedes behind Mira as she walks, while the object
+  // The skyline recedes behind Mia as she walks, while the object
   // grows with her approach. On the desk she can lean over the edge.
   const q = 0.834 - (sheet === 'record' ? 0.012 : 0.085) * distance + 0.017 * lift;
   const y = counter - 405 * q + 3 * stride + 20 * duck + 1.35 * Math.sin(t * 2.1);
@@ -85,6 +85,8 @@ function deliverItem(a, topic, t) {
 // Registration points measured at the collar beneath the hair, not
 // silhouette bounds (which would recenter the whole body on a raised arm).
 const pins = {
+  ponder: [219, 220, 218, 219, 219, 221, 221, 220, 221],
+  reply: [219, 219, 220, 219, 219, 219, 220, 220, 220],
   map: [221, 217, 222, 222, 215, 217, 220, 220, 223],
   dispatch: [218, 204, 185, 214, 218, 220, 227, 221, 210],
   record: [221, 218, 225, 227, 221, 228, 232, 224, 232],
@@ -243,6 +245,137 @@ function mailRun(a, t) {
   });
 }
 
+// Whole painted poses. Slow answers wait on the open page, with an
+// occasional page turn. A reply always finishes the lookup before speaking.
+const consult = [
+  [0, 0],
+  [0.1, 1],
+  [0.27, 2],
+  [0.41, 3],
+  [0.55, 4],
+  [0.77, 5],
+  [0.94, 6],
+  [1.09, 7],
+  [1.32, 4],
+];
+const glance = [
+  [0, 8],
+  [0.25, 4],
+  [0.38, 3],
+  [0.5, 2],
+  [0.6, 1],
+  [0.73, 0],
+];
+const explain = [
+  [0, 0],
+  [0.08, 1],
+  [0.21, 2],
+  [0.34, 3],
+  [0.5, 4],
+  [0.63, 5],
+  [0.78, 6],
+  [1.04, 7],
+  [1.23, 6],
+  [1.5, 7],
+  [1.74, 8],
+  [1.94, 7],
+  [2.12, 6],
+  [2.3, 5],
+  [2.42, 4],
+  [2.55, 3],
+  [2.72, 2],
+  [2.86, 1],
+  [3, 0],
+];
+const unsure = [
+  [0, 0],
+  [0.14, 1],
+  [0.33, 2],
+  [0.5, 3],
+  [0.72, 2],
+  [0.96, 3],
+  [1.16, 2],
+  [1.36, 1],
+  [1.55, 0],
+];
+const greet = [
+  [0, 0],
+  [0.11, 2],
+  [0.27, 4],
+  [0.41, 3],
+  [0.6, 1],
+  [0.79, 0],
+  [0.92, 2],
+  [1.1, 3],
+  [1.33, 2],
+  [1.51, 3],
+  [1.76, 1],
+  [1.94, 0],
+  [2.18, 2],
+  [2.33, 3],
+  [2.55, 2],
+  [2.75, 3],
+  [2.98, 0],
+  [3.3, 1],
+  [3.47, 2],
+  [3.66, 3],
+  [3.89, 4],
+  [4.03, 5],
+  [4.21, 6],
+  [4.44, 7],
+  [4.63, 6],
+  [4.89, 7],
+  [5.14, 8],
+  [5.45, 7],
+  [5.68, 6],
+  [5.98, 7],
+  [6.18, 6],
+  [6.36, 5],
+  [6.5, 4],
+  [6.65, 3],
+  [6.79, 2],
+  [6.96, 3],
+  [7.11, 4],
+  [7.24, 5],
+  [7.43, 6],
+  [7.7, 7],
+  [7.87, 6],
+  [8.12, 7],
+  [8.35, 8],
+  [8.59, 7],
+  [8.76, 5],
+  [8.9, 4],
+  [9.04, 3],
+  [9.19, 2],
+  [9.3, 1],
+  [9.42, 0],
+];
+
+export function conversation(phase, a, t, mood) {
+  let sheet = 'reply',
+    i;
+  if (phase === 'lookup') {
+    sheet = 'ponder';
+    const cycle = a < 1.35 ? a : 0.56 + ((a - 1.35 + 0.94) % 3.5);
+    i = keyAt(consult, cycle)[1];
+  } else if (phase === 'answer' && a < 0.74) {
+    sheet = 'ponder';
+    i = keyAt(glance, a)[1];
+  } else {
+    const sample = phase === 'sample';
+    const line = sample ? greet : mood === 'uncertain' ? unsure : explain;
+    const seconds = phase === 'answer' ? a - 0.74 : a;
+    if (seconds > line.at(-1)[0]) return null;
+    i = keyAt(line, seconds)[1];
+  }
+  const bow = sheet === 'ponder' ? (i === 8 ? 0 : Math.min(1, i / 2)) : i === 1 ? 0.72 : 0;
+  const lean = 0.006 * Math.sin(t * 1.85) + (sheet === 'reply' ? -0.009 * Math.sin(a * 3) : 0);
+  return cel(sheet, i, home, 551 - 408 * 0.845 + 2.3 * bow + 0.9 * Math.sin(t * 2), 0.845, {
+    roll: lean,
+    t,
+  });
+}
+
 export function performanceAt(mode, topic, age, t, lookX, waveTime, reduced) {
   if (mode === 'fetch' || mode === 'offer') {
     const a = mode === 'offer' ? pickupSeconds(topic) + age : age;
@@ -369,7 +502,10 @@ export function drawActor(c, art, p, blink, letter = []) {
   c.beginPath();
   // Keep the skirt below the back edge of the counter and let the hands
   // overlap the polished top only on the poses which rest on it.
-  const touching = sheet === 'wave' || (sheet === 'seal' && i < 7) || (sheet === 'pivot' && i < 4);
+  const touching =
+    ['wave', 'reply', 'ponder'].includes(sheet) ||
+    (sheet === 'seal' && i < 7) ||
+    (sheet === 'pivot' && i < 4);
   c.rect(0, 0, 1672, touching ? 560 : counter + 1);
   if (sheet === 'map' && i === 2) c.rect(x - 7, counter, 170, 16);
   c.clip();
@@ -377,9 +513,18 @@ export function drawActor(c, art, p, blink, letter = []) {
   c.rotate(p.roll);
   c.scale(p.mirror ? -q : q, q);
   c.translate(-pin, -cell);
-  if (sheet === 'wave' && i > 0) {
+  if ((sheet === 'wave' || sheet === 'reply') && i > 0) {
     // Trace the resting fingertips where they cross the bottom of the waistcoat.
     c.clip(new Path2D('M0 0 H418 V418 H174 L180 404 L203 386 H108 V418 H0 Z'));
+  }
+  if (sheet === 'ponder' && i > 0) {
+    c.clip(
+      new Path2D(
+        i === 1
+          ? 'M0 0 H418 V418 H246 L212 389 H177 L170 418 H0 Z'
+          : 'M0 0 H418 V418 H300 L287 385 H129 L109 418 H0 Z',
+      ),
+    );
   }
   const inset = sheet === 'post' && i === 2 ? 19 : sheet === 'map' && i === 2 ? 10 : 1;
   c.drawImage(art[sheet], sx + inset, sy, cell - inset - 1, cell - 1, inset, 0, cell - inset - 1, cell - 1);
