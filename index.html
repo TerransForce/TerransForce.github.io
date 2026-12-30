@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="guild/media.css?v=2">
+  <script type="module" src="guild/media.js?v=2"></script>
 </head>
 <body>
   <div class="site-shell">
@@ -17,6 +19,7 @@
       <nav class="site-nav" aria-label="Primary">
         <a href="#about">about</a>
         <a href="#publications">publications</a>
+        <a href="#media">media</a>
         <a href="#teaching">teaching</a>
         <a href="#contact">contact</a>
         <a href="./guild/">interactive portfolio ↗</a>
@@ -115,25 +118,35 @@
         </div>
       </section>
 
+      <section class="content-section" id="media" aria-labelledby="media-label">
+        <div class="section-label" id="media-label">research media</div>
+        <div class="section-body">
+          <p>How does a small turn change the way people walk around a robot? Compare the two approaches in each study.</p>
+          <div id="media-list"></div>
+          <small>Silent clips from my doctoral defense · Faces obscured for privacy · <a href="./guild/#media">View the collection ↗</a></small>
+          <noscript><p><a href="guild/stops-alert.mp4">Stop alerting</a> · <a href="guild/stops-direct.mp4">Baseline stop</a> · <a href="guild/avoidance-turn.mp4">Suggestive avoidance</a> · <a href="guild/avoidance-standard.mp4">Standard navigation</a></p></noscript>
+        </div>
+      </section>
+
       <section class="content-section" id="publications">
         <div class="section-label">selected publications</div>
         <div class="section-body">
           <ol class="publication-list">
-            <li class="publication-item">
+            <li class="publication-item" data-paper="stops">
               <h2>Don’t Just Stop Here! Human-Inspired Solutions for Sudden Robot Stops</h2>
-              <p class="citation">Du, Kanghui, D. Brsci&#263;, and T. Kanda. Proceedings of the 2025 ACM/IEEE International Conference on Human-Robot Interaction, 2025, pp. 293-302.</p>
-              <p class="abstract">Examines how robots should recover from abrupt stops in shared spaces and proposes socially legible behaviors that better align with human expectations.</p>
+              <p class="citation">Du, Kanghui, D. Brščić, and T. Kanda. Proceedings of the 2025 ACM/IEEE International Conference on Human-Robot Interaction, 2025, pp. 293-302.</p>
+              <p class="abstract">Can a robot let people behind it know it’s about to stop? In a shopping mall, a glance back and a gradual turn reduced disruptions to nearby pedestrians from 62.1% to 12.3% of observed stops.</p>
               <p><a href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10973836" target="_blank" rel="noreferrer">PDF (IEEE Xplore)</a></p>
             </li>
-            <li class="publication-item">
+            <li class="publication-item" data-paper="avoidance">
               <h2>Can’t You See I Am Bothered? Human-inspired Suggestive Avoidance for Robots</h2>
-              <p class="citation">Du, Kanghui, D. Brsci&#263;, Y. Liu, and T. Kanda. Proceedings of the 2024 ACM/IEEE International Conference on Human-Robot Interaction, 2024, pp. 184-193.</p>
-              <p class="abstract">Studies how robots can express intent through motion to encourage people to give way in a natural and effective manner.</p>
+              <p class="citation">Du, Kanghui, D. Brščić, Y. Liu, and T. Kanda. Proceedings of the 2024 ACM/IEEE International Conference on Human-Robot Interaction, 2024, pp. 184-193.</p>
+              <p class="abstract">When someone blocks a robot’s path, can a sidestep and a glance discourage them from doing it again? We tested this behavior in the lab and in a shopping mall.</p>
               <p><a href="https://dl.acm.org/doi/pdf/10.1145/3610977.3634954" target="_blank" rel="noreferrer">PDF (ACM Digital Library)</a></p>
             </li>
-            <li class="publication-item">
+            <li class="publication-item" data-paper="depth">
               <h2>Recognition of Rare Low-Moral Actions Using Depth Data</h2>
-              <p class="citation">Du, Kanghui, T. Kaczmarek, D. Brsci&#263;, and T. Kanda. Sensors, 20, 2020.</p>
+              <p class="citation">Du, Kanghui, T. Kaczmarek, D. Brščić, and T. Kanda. Sensors, 20, 2020.</p>
               <p class="abstract">Uses depth sensing to recognize rare but socially meaningful actions in public environments.</p>
               <p><a href="https://www.mdpi.com/1424-8220/20/10/2758/pdf" target="_blank" rel="noreferrer">PDF (open access)</a></p>
             </li>

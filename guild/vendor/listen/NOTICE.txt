@@ -1,0 +1,13 @@
+Speech recognition on the visitor's device
+
+Whisper tiny by OpenAI, MIT license (whisper-license.txt).
+Quantized ONNX conversion, tokenizer and configuration by Xenova, Apache-2.0.
+https://huggingface.co/Xenova/whisper-tiny/tree/5332fcc35e32a33b86612b9a57a89be7906102b1
+
+Transformers.js 3.8.1 by Hugging Face, Apache-2.0.
+https://www.npmjs.com/package/@huggingface/transformers/v/3.8.1
+The browser bundle imports the local WASM-only runtime. Source map references have been removed.
+
+ONNX Runtime Web, Microsoft, MIT license (ort-license.txt and ort-notices.txt).
+https://www.npmjs.com/package/onnxruntime-web/v/1.22.0-dev.20250409-89f8206ba4
+The WebAssembly build is used with a single thread.

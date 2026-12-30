@@ -3,17 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://formsubmit.co; worker-src 'self'; media-src 'self' blob:; img-src 'self' data: blob:; form-action https://formsubmit.co">
   <title>Kanghui Du · Human–Robot Interaction · Kyoto University</title>
   <meta name="description" content="Kanghui Du is a postdoctoral researcher in human–robot interaction at Kyoto University. Explore his research, publications, projects and teaching.">
   <link rel="preload" href="salon.webp" as="image">
   <link rel="preload" href="mira-wave.webp" as="image">
-  <link rel="stylesheet" href="guild.css?v=9">
-  <link rel="stylesheet" href="pages.css?v=9">
-  <link rel="stylesheet" href="mia.css?v=2">
+  <link rel="stylesheet" href="guild.css?v=11">
+  <link rel="stylesheet" href="pages.css?v=11">
+  <link rel="stylesheet" href="mia.css?v=7">
+  <link rel="stylesheet" href="media.css?v=2">
   <link rel="preload" href="garamond.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="mira-reader.webp" as="image">
   <link rel="preload" href="mira-cartographer.webp" as="image">
-  <script type="module" src="guild.js?v=15"></script>
+  <script type="module" src="guild.js?v=18"></script>
 </head>
 <body>
 <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
@@ -41,13 +44,14 @@
       <svg width="45" height="45" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">
         <circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="16" stroke-dasharray="1 4"/>
         <path d="M24 0 26 10 24 14 22 10ZM24 48l-2-10 2-4 2 4ZM0 24l10-2 4 2-4 2ZM48 24l-10 2-4-2 4-2Z" fill="currentColor"/>
-        <rect x="13" y="17" width="22" height="14" rx="6"/><path d="M10 22v4m28-4v4M19 23v2m10-2v2" stroke-width="2.8" stroke-linecap="round"/>
+        <text x="24" y="29" text-anchor="middle" font-family="Georgia,serif" font-size="14" font-weight="bold" letter-spacing="-1" fill="currentColor" stroke="none">KD</text>
       </svg>
-      <span>Research Portfolio</span>
+      <span>Kanghui Du</span>
     </div>
-    <nav aria-label="External profiles">
-      <a href="https://scholar.google.com/citations?user=IefMhxsAAAAJ&amp;hl=en" target="_blank" rel="noreferrer">Google Scholar<svg><use href="#i-open"/></svg></a>
-      <a href="../index.html">Classic view<svg><use href="#i-open"/></svg></a>
+    <nav aria-label="Media and profiles">
+      <a class="media-link" href="#media" data-media="" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4" width="21" height="16" rx="3" stroke="currentColor" fill="none" stroke-width="1.6"/><path d="M10 8.25v7.5L16 12z" fill="currentColor"/></svg>Media</a>
+      <a href="https://scholar.google.com/citations?user=IefMhxsAAAAJ&amp;hl=en" target="_blank" rel="noreferrer" aria-label="Google Scholar"><span><span class="full-word">Google </span>Scholar</span><svg><use href="#i-open"/></svg></a>
+      <a href="../index.html" aria-label="Classic view"><span>Classic<span class="full-word"> view</span></span><svg><use href="#i-open"/></svg></a>
     </nav>
   </header>
   <div id="foot">
@@ -80,22 +84,34 @@
     <button id="home" aria-label="Return directly to the guild hall">Guild hall</button>
   </nav>
   <section id="dialogue" tabindex="-1" hidden>
-    <div aria-live="polite"><strong id="speaker"></strong><p id="speech"></p></div>
+    <div>
+      <strong id="speaker"></strong>
+      <button type="button" id="voice-greeting" aria-pressed="false" hidden>Play greeting</button>
+      <p id="speech" aria-live="polite"></p>
+    </div>
     <div id="mia" hidden>
-      <div id="voice-cast" role="group" aria-label="Audition Mia’s voice" hidden>
-        <span>Voice preview</span>
-        <button type="button" aria-pressed="false" data-voice="A">A</button>
-        <button type="button" aria-pressed="false" data-voice="B">B</button>
-        <button type="button" aria-pressed="false" data-voice="C">C</button>
-        <button type="button" aria-pressed="false" data-voice="D">D</button>
-      </div>
       <div id="mia-log" role="log" aria-label="Conversation with Mia" tabindex="0" hidden></div>
+      <div id="voice-panel" lang="zh-CN" hidden>
+        <button type="button" id="voice-toggle" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6"/>
+          </svg>
+          <span>语音对话</span>
+        </button>
+        <select id="voice-language" aria-label="对话语言">
+          <option value="zh">中文</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+        </select>
+        <button type="button" id="voice-action" hidden></button>
+        <span id="voice-state" role="status">语音在此设备上处理</span>
+      </div>
       <form id="mia-question">
-        <input id="ask" aria-label="Ask Mia about Kanghui" placeholder="What does Kanghui study?" maxlength="320" autocomplete="off" required enterkeyhint="send">
+        <input id="ask" aria-label="Ask Mia about Kanghui" placeholder="Who is Kanghui Du?" maxlength="320" autocomplete="off" required enterkeyhint="send">
         <button type="submit">Ask Mia <span aria-hidden="true">✧</span></button>
       </form>
       <div id="mia-info">
-        <span>AI answers from Kanghui’s public profile · Please leave out private details.</span>
+        <span>Mia answers from the public portfolio. Your questions stay in this tab.</span>
         <button type="button" id="mia-clear" hidden>Clear chat</button>
       </div>
     </div>
@@ -109,7 +125,13 @@
     </div>
     <nav aria-label="Book controls">
       <button id="previous">Previous</button>
-      <span aria-live="polite"><span id="volume"></span> · <span id="folio"></span></span>
+      <div class="reading-position">
+        <label id="contents" hidden>
+          <span aria-hidden="true">Contents</span>
+          <select id="chapter" aria-label="Publication contents"></select>
+        </label>
+        <span aria-live="polite"><span id="volume"></span> · <span id="folio"></span></span>
+      </div>
       <button id="next">Next page</button>
     </nav>
   </section>
@@ -208,21 +230,21 @@
         <div class="section-label">selected publications</div>
         <div class="section-body">
           <ol class="publication-list">
-            <li class="publication-item">
+            <li class="publication-item" data-paper="stops">
               <h2>Don’t Just Stop Here! Human-Inspired Solutions for Sudden Robot Stops</h2>
-              <p class="citation">Du, Kanghui, D. Brsci&#263;, and T. Kanda. Proceedings of the 2025 ACM/IEEE International Conference on Human-Robot Interaction, 2025, pp. 293-302.</p>
-              <p class="abstract">Examines how robots should recover from abrupt stops in shared spaces and proposes socially legible behaviors that better align with human expectations.</p>
+              <p class="citation">Du, Kanghui, D. Brščić, and T. Kanda. Proceedings of the 2025 ACM/IEEE International Conference on Human-Robot Interaction, 2025, pp. 293-302.</p>
+              <p class="abstract">Can a robot let people behind it know it’s about to stop? In a shopping mall, a glance back and a gradual turn reduced disruptions to nearby pedestrians from 62.1% to 12.3% of observed stops.</p>
               <p><a href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10973836" target="_blank" rel="noreferrer">PDF (IEEE Xplore)</a></p>
             </li>
-            <li class="publication-item">
+            <li class="publication-item" data-paper="avoidance">
               <h2>Can’t You See I Am Bothered? Human-inspired Suggestive Avoidance for Robots</h2>
-              <p class="citation">Du, Kanghui, D. Brsci&#263;, Y. Liu, and T. Kanda. Proceedings of the 2024 ACM/IEEE International Conference on Human-Robot Interaction, 2024, pp. 184-193.</p>
-              <p class="abstract">Studies how robots can express intent through motion to encourage people to give way in a natural and effective manner.</p>
+              <p class="citation">Du, Kanghui, D. Brščić, Y. Liu, and T. Kanda. Proceedings of the 2024 ACM/IEEE International Conference on Human-Robot Interaction, 2024, pp. 184-193.</p>
+              <p class="abstract">When someone blocks a robot’s path, can a sidestep and a glance discourage them from doing it again? We tested this behavior in the lab and in a shopping mall.</p>
               <p><a href="https://dl.acm.org/doi/pdf/10.1145/3610977.3634954" target="_blank" rel="noreferrer">PDF (ACM Digital Library)</a></p>
             </li>
-            <li class="publication-item">
+            <li class="publication-item" data-paper="depth">
               <h2>Recognition of Rare Low-Moral Actions Using Depth Data</h2>
-              <p class="citation">Du, Kanghui, T. Kaczmarek, D. Brsci&#263;, and T. Kanda. Sensors, 20, 2020.</p>
+              <p class="citation">Du, Kanghui, T. Kaczmarek, D. Brščić, and T. Kanda. Sensors, 20, 2020.</p>
               <p class="abstract">Uses depth sensing to recognize rare but socially meaningful actions in public environments.</p>
               <p><a href="https://www.mdpi.com/1424-8220/20/10/2758/pdf" target="_blank" rel="noreferrer">PDF (open access)</a></p>
             </li>

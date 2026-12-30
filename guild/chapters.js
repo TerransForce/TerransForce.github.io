@@ -1,35 +1,12 @@
+import { paperFigure } from './media.js?v=2';
+import { publicationBook } from './publications.js?v=3';
 // The desk shows a pair of leaves on a wide screen. Each leaf also stands
 // alone on a phone. All citation, event and contact links come from the HTML.
 const materials = (topic) => document.getElementById('content-' + topic).content;
 
-const plates = {
-  kyoto: [0, 'Kyoto campus in autumn'],
-  teaching: [1, 'A robotics class'],
-  public: [2, 'Sharing a street with a robot'],
-  avatar: [3, 'A person controlling a robotic avatar'],
-  conference: [4, 'A human–robot interaction session'],
-  depth: [5, 'Sensing a person in depth'],
-  stop: [6, 'A robot stops at a station'],
-  path: [7, 'A robot signals a change of direction'],
-  notes: [9, 'Sketches of a mobile robot'],
-  vision: [10, 'Connecting visual information and language'],
-  social: [11, 'A robot in a shopping arcade'],
-};
-
-function illustration(name) {
-  const [index, caption] = plates[name];
-  const x = (index % 2) * 100;
-  const y = Math.floor((index % 6) / 2) * 50;
-  const sheet = index < 6 ? 'folio' : 'field';
-  return `<figure class="study">
-    <div role="img" aria-label="Illustration · ${caption}"
-      style="background-image:url('${sheet}.webp');background-position:${x}% ${y}%"></div>
-  </figure>`;
-}
-
-function section(label, title, plate, body) {
+function section(label, title, figure, body) {
   return `<span class="folio-label">${label}</span>
-    ${plate ? illustration(plate) : ''}
+    ${figure || ''}
     <h2>${title}</h2>${body}`;
 }
 
@@ -52,7 +29,7 @@ function profile() {
     section(
       'Research interests',
       'How robots communicate intent',
-      'public',
+      paperFigure('fig-stops-chart'),
       `<p>I design robot interaction systems that use vision-language models (VLMs) and large language models (LLMs) to help robots behave naturally around people.</p>
       <p>My work on social navigation explores how robots can use movement to encourage people to make room, prevent repeated obstruction and respond to sudden stops.</p>
       <p>I test these ideas in public settings through field experiments and deployments. My wider interests include human-centered AI, social robotics and interaction design for embodied systems.</p>`,
@@ -60,7 +37,7 @@ function profile() {
     section(
       'Academic background',
       'Education',
-      'kyoto',
+      null,
       `<dl class="record">
         <dt>Ph.D. in Human–Robot Interaction</dt>
         <dd>Kyoto University · September 2025</dd>
@@ -80,7 +57,7 @@ function profile() {
     section(
       'Academic distinctions',
       'Fellowship, funding &amp; awards',
-      'vision',
+      null,
       `<dl class="record">
         <dt>JSPS DC1</dt>
         <dd>Research Fellow</dd>
@@ -100,14 +77,14 @@ function teaching() {
     section(
       'Kyoto University',
       'Teaching assistant',
-      'teaching',
+      null,
       `<p>At Kyoto University, I worked as a teaching assistant for five courses, from introductory artificial intelligence to human–robot interaction.</p>
       <p>Working with students from different backgrounds helped me find clearer ways to explain the ideas and technical systems behind my research.</p>`,
     ),
     section(
       'Kyoto University',
       'Courses I assisted with',
-      'notes',
+      null,
       `<ol class="courses">
         <li>Introduction to Artificial Intelligence</li>
         <li>Human-Robot Interaction</li>
@@ -117,25 +94,6 @@ function teaching() {
       </ol>`,
     ),
   ];
-}
-
-function publications() {
-  const papers = materials('publications').querySelectorAll('.publication-item');
-  return Array.from(papers, (paper, i) => {
-    if (paper.hasAttribute('data-title-only')) {
-      return section('Manuscript', paper.querySelector('h2').textContent, null, '');
-    }
-    const pdf = paper.querySelector('a')?.cloneNode(true);
-    if (pdf) pdf.className = 'paper-link';
-    const citation = paper.querySelector('.citation');
-    const label = ['HRI 2025', 'HRI 2024', 'Sensors · 2020'][i] || 'Publication';
-    return section(
-      label,
-      paper.querySelector('h2').textContent,
-      ['stop', 'path', 'depth'][i],
-      (pdf?.outerHTML || '') + paper.querySelector('.abstract').outerHTML + citation.outerHTML,
-    );
-  });
 }
 
 function news() {
@@ -149,13 +107,12 @@ function news() {
     list.push(item.outerHTML);
   }
   return [
-    section('Academic news', 'Academic service', 'notes', service.join('')),
-    section('Academic news', 'Conference activities', 'conference', conferences.join('')),
+    section('Academic news', 'Academic service', null, service.join('')),
+    section('Academic news', 'Conference activities', null, conferences.join('')),
   ];
 }
 
-// An engraved strip runs across the fold. Both pages have their own
-// illustration so the map also reads one destination at a time on mobile.
+// An engraved strip runs across the fold.
 function projectMap(second) {
   return `<div class="atlas ${second ? 'east' : 'west'}">
     <svg viewBox="0 0 480 160" aria-hidden="true" fill="none" stroke-linejoin="round">
@@ -173,7 +130,6 @@ function projectMap(second) {
       <circle class="waypoint" cx="250" cy="35" r="5"/>
       <circle class="waypoint" cx="363" cy="141" r="5"/>
     </svg>
-    ${illustration(second ? 'social' : 'avatar')}
   </div>`;
 }
 
@@ -206,7 +162,8 @@ function projects() {
   });
 }
 
-const readers = { about: profile, publications, projects, news, teaching };
+const readers = { about: profile, projects, news, teaching };
 export function chapters(key) {
-  return readers[key]();
+  if (key === 'publications') return publicationBook(materials(key).querySelectorAll('.publication-item'));
+  return { pages: readers[key](), contents: [] };
 }

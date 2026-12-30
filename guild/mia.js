@@ -1,8 +1,6 @@
-import { browse } from './archive.js?v=5';
-// Public visitors can search the portfolio offline until there is a verified HTTPS relay.
-const publicChat = '';
-const local = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8786';
-const endpoint = local ? '/api/mia/chat' : publicChat;
+import { browse } from './archive.js?v=6';
+import { makeVoice } from './voice.js?v=3';
+
 const names = new Map([
   ['about', 'Profile'],
   ['projects', 'Projects'],
@@ -32,57 +30,58 @@ export function connectMia(open, react) {
   const log = document.getElementById('mia-log');
   const send = form.querySelector('button');
   const clear = document.getElementById('mia-clear');
-  const cast = document.getElementById('voice-cast');
-  const info = document.querySelector('#mia-info span');
-  if (!endpoint) info.textContent = 'Quick answers from the portfolio · Your questions stay in this tab.';
-  if (local) {
-    info.textContent = 'Local preview · Conversation notes and public profile';
-    field.placeholder = '他是个怎样的人？';
-  }
+  const greeting = document.getElementById('voice-greeting');
+  field.placeholder = 'Ask about Kanghui or say hello…';
   const track = document.getElementById('score');
   let voice, item;
   let topics = [];
-  let memoryTopic;
   let pending;
   const visible = () => !box.hidden;
+  const voiceChat = makeVoice({
+    ask: (question, language) => submit(question, language),
+    cancel: cancelPending,
+    react,
+    track,
+    stopGreeting: stopVoice,
+  });
   function stopVoice() {
     if (!voice) return;
     voice.sound.pause();
-    voice.button.setAttribute('aria-pressed', 'false');
     track.volume = voice.volume;
     voice = null;
+    greeting.setAttribute('aria-pressed', 'false');
+    greeting.textContent = 'Replay greeting';
     react('idle');
   }
-  if (local) {
-    for (const button of cast.querySelectorAll('button')) {
-      button.onclick = () => {
-        const previous = voice?.button;
-        stopVoice();
-        if (pending || previous === button) return;
-        const sound = new Audio('Mia-' + button.dataset.voice + '.mp3');
-        voice = { sound, button, volume: track.volume };
-        track.volume *= 0.18;
-        button.setAttribute('aria-pressed', 'true');
-        sound.onplaying = () => {
-          if (voice?.sound === sound) react('sample');
-        };
-        sound.onended = () => {
-          if (voice?.sound === sound) stopVoice();
-        };
-        sound.play().catch(() => {
-          if (voice?.sound !== sound) return;
-          stopVoice();
-          cast.querySelector('span').textContent = 'Tap to retry';
-        });
-      };
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stopVoice();
+  greeting.onclick = () => {
+    if (pending) return;
+    if (voice) return stopVoice();
+    voiceChat?.stop();
+    const sound = new Audio('mia-welcome.mp3');
+    voice = { sound, volume: track.volume };
+    track.volume *= 0.18;
+    greeting.setAttribute('aria-pressed', 'true');
+    greeting.textContent = 'Stop greeting';
+    sound.onplaying = () => {
+      if (voice?.sound === sound) react('greeting', sound);
+    };
+    sound.onended = () => {
+      if (voice?.sound === sound) stopVoice();
+    };
+    sound.play().catch(() => {
+      if (voice?.sound !== sound) return;
+      stopVoice();
+      greeting.textContent = 'Retry greeting';
     });
-  }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopVoice();
+  });
+  window.addEventListener('pagehide', stopVoice);
+  document.addEventListener('mediaopen', stopVoice);
   function setBusy(value) {
-    send.disabled = value;
-    for (const b of cast.querySelectorAll('button')) b.disabled = value;
+    send.disabled = greeting.disabled = value;
+    voiceChat?.busy(value);
   }
   // Reflow can move the latest answer when the screen rotates or a keyboard opens.
   function showLatest() {
@@ -93,21 +92,26 @@ export function connectMia(open, react) {
   function layout() {
     const empty = !log.childElementCount;
     log.hidden = clear.hidden = empty;
-    cast.hidden = !local || !empty;
+    greeting.hidden = !visible() || !empty;
     document.getElementById('speech').hidden = visible() && !empty;
     if (!empty) showLatest();
   }
-  function reset() {
-    pending?.abort();
+  function cancelPending() {
+    if (!pending) return;
     pending = null;
     setBusy(false);
+    log.lastElementChild?.remove();
+    layout();
+  }
+  function reset() {
+    voiceChat?.stop();
+    cancelPending();
     stopVoice();
     react('idle');
     item = null;
     log.replaceChildren();
     field.value = '';
     topics = [];
-    memoryTopic = undefined;
     layout();
     field.focus({ preventScroll: true });
   }
@@ -122,7 +126,7 @@ export function connectMia(open, react) {
   function references(turn, sources) {
     const actions = document.createElement('div');
     const seen = new Set();
-    for (const { title, url, section, page } of sources) {
+    for (const { id, title, url, section, page } of sources) {
       if (url && title && !seen.has(url)) {
         seen.add(url);
         let target;
@@ -146,11 +150,13 @@ export function connectMia(open, react) {
           actions.append(a);
         }
       }
-      if (!names.has(section) || seen.has(section) || !Number.isInteger(page) || page < 0) continue;
-      seen.add(section);
+      const chapter = section === 'publications' && !['papers', 'scholar'].includes(id);
+      const destination = chapter ? section + page : section;
+      if (!names.has(section) || seen.has(destination) || !Number.isInteger(page) || page < 0) continue;
+      seen.add(destination);
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = names.get(section) + ' →';
+      b.textContent = (chapter ? 'Chapter ' + (page + 1) : names.get(section)) + ' →';
       b.onclick = () => open(section, page);
       actions.append(b);
     }
@@ -159,114 +165,96 @@ export function connectMia(open, react) {
   clear.onclick = reset;
   function showReply(turn, data) {
     row(turn, 'Mia', data.answer);
-    const note = local && data.memory;
-    memoryTopic = note ? note.topic : undefined;
-    if (note) {
-      const meta = document.createElement('div');
-      const origin = document.createElement('small');
-      origin.textContent = note.label;
-      meta.append(origin);
-      if (note.suggestion) {
-        const follow = document.createElement('button');
-        follow.type = 'button';
-        follow.textContent = note.suggestion;
-        follow.onclick = () => {
-          if (pending) return;
-          if (field.value.trim()) {
-            field.focus();
-            return;
-          }
-          field.value = note.suggestion;
-          form.requestSubmit();
-        };
-        meta.append(follow);
-      }
-      turn.append(meta);
+    if (data.next) {
+      const suggestions = document.createElement('div');
+      const follow = document.createElement('button');
+      follow.type = 'button';
+      const lang = /[ぁ-ヿ]/.test(data.answer) ? 2 : /[一-鿿]/.test(data.answer) ? 1 : 0;
+      const label = ['Tell me more', '好啊，接着讲', '続きを聞く'][lang];
+      follow.textContent = label + ' →';
+      const prior = data.story;
+      follow.onclick = () => {
+        if (pending || field.value.trim()) return;
+        topics = [prior];
+        submit(['Tell me more', '接着讲', '続けて'][lang], false);
+      };
+      suggestions.append(follow);
+      turn.append(suggestions);
+    }
+    if (data.media) {
+      const actions = document.createElement('div');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.media = data.media.key;
+      if (data.media.paperOnly) button.dataset.paperOnly = '';
+      button.textContent = data.media.label;
+      actions.append(button);
+      turn.append(actions);
     }
     references(turn, data.sources);
-    topics = data.sources.map((s) => s.id);
+    topics = data.story
+      ? [data.story]
+      : data.media?.topic
+        ? [data.media.topic]
+        : data.sources.map((s) => s.id);
     item = data.sources.find((s) => names.has(s.section) && s.id !== 'greeting');
-    react('answer', item?.section || (topics.length || (note && !note.unknown) ? 'greeting' : 'uncertain'));
+    react('answer', item?.section || (data.media || topics.length ? 'greeting' : 'uncertain'));
   }
-  async function answer(question, request) {
-    if (!endpoint) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1160),
-      );
-      return browse(question, topics);
-    }
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      credentials: 'omit',
-      referrerPolicy: 'origin',
-      cache: 'no-store',
-      signal: request.signal,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, topics, memoryTopic }),
-    });
-    if (!response.ok) throw new Error(String(response.status));
-    return response.json();
-  }
-  form.onsubmit = async (event) => {
+  form.onsubmit = (event) => {
     event.preventDefault();
-    const question = field.value.trim();
+    submit(field.value.trim(), false);
+  };
+  async function submit(question, spoken) {
     if (!question || !visible() || pending) return;
-    const request = new AbortController();
+    if (!spoken) {
+      voiceChat?.stop();
+      field.value = '';
+    }
+    const request = {};
     pending = request;
     setBusy(true);
     stopVoice();
     item = null;
     react('lookup');
-    field.value = '';
     const turn = document.createElement('article');
     row(turn, 'You', question);
-    const wait = row(turn, 'Mia', 'Let me check the archive…');
+    const wait = row(turn, 'Mia', '…');
     wait.className = 'checking';
     log.append(turn);
     if (log.childElementCount > 8) log.firstElementChild.remove();
     layout();
-    const timer = setTimeout(() => request.abort(), 70000);
-    const loading = setTimeout(() => {
-      if (pending === request)
-        wait.lastChild.textContent = 'The archive is waking up. This can take a moment…';
-    }, 9000);
     try {
-      const data = await answer(question, request);
+      if (!spoken && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+        await new Promise((resolve) => setTimeout(resolve, 580));
       if (request !== pending) return;
-      if (!data.answer || !Array.isArray(data.sources)) throw new Error('No reply');
+      const data = browse(question, topics, spoken || undefined);
       wait.remove();
       showReply(turn, data);
-    } catch (error) {
-      if (request !== pending) return;
-      wait.remove();
-      const fallback = browse(question, topics);
-      row(
-        turn,
-        'Mia',
-        error.message === '429' ? 'AI busy · Portfolio lookup' : 'AI offline · Portfolio lookup',
-      );
-      showReply(turn, fallback);
-      if (!field.value && !item) field.value = question;
+      return data.answer;
     } finally {
-      clearTimeout(timer);
-      clearTimeout(loading);
       if (request === pending) {
         pending = null;
         setBusy(false);
         layout();
       }
     }
-  };
+  }
+  window.addEventListener('pagehide', () => {
+    cancelPending();
+    log.replaceChildren();
+    field.value = '';
+    topics = [];
+    item = null;
+    layout();
+  });
   function display(on) {
     box.hidden = !on;
-    if (!visible()) stopVoice();
-    box.parentElement.classList.toggle('chat', visible());
-    if (!visible() && pending) {
-      pending.abort();
-      pending = null;
-      setBusy(false);
-      log.lastElementChild?.remove();
+    if (!visible()) {
+      voiceChat?.stop();
+      stopVoice();
+      cancelPending();
     }
+    box.parentElement.classList.toggle('chat', visible());
     layout();
   }
   return {

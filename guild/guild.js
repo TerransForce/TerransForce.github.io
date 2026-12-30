@@ -1,7 +1,8 @@
-import { chapters } from './chapters.js?v=12';
+import { openMedia } from './media.js?v=2';
+import { chapters } from './chapters.js?v=13';
 import { deliver, notices } from './letter.js?v=9';
 import './sound.js?v=9';
-import { connectMia } from './mia.js?v=5';
+import { connectMia } from './mia.js?v=7';
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const hall = $('#hall');
@@ -21,7 +22,7 @@ const topics = {
   publications: [
     'Publications',
     'I’ll get the red volume from the archive.',
-    'Tap the cover for papers and PDF links.',
+    'Tap the cover to read the studies, or use Contents to jump to a paper.',
   ],
   projects: ['Projects', 'Let me unroll the project map.', 'Tap the map to explore Moonshot and CREST.'],
   teaching: [
@@ -36,11 +37,14 @@ const topics = {
     'Tap the parchment to send Kanghui a message.',
   ],
 };
-const mia = 'Mia · Guild receptionist';
+const mia = 'Mia · Kanghui’s guide';
 const stations = {
-  reception: ['Reception', 'Welcome! What would you like to know about Kanghui?'],
+  reception: [
+    'Reception',
+    'Hi! Welcome to Kanghui Du’s homepage. I’m Mia. Would you like to hear his story, explore his work, or send him a letter?',
+  ],
   news: ['Noticeboard', 'Conferences, session chairing and academic service.'],
-  publications: ['Archives', 'Read three published papers with PDF links.'],
+  publications: ['Archives', 'Three chapters, each with a published paper, original figures and a PDF link.'],
   teaching: ['Clockwork owl', 'Kanghui has assisted with five courses at Kyoto University.'],
   projects: ['Map table', 'Follow two research projects supported by JST in Japan.'],
 };
@@ -49,6 +53,8 @@ let view = 'hall';
 let station = 'reception';
 let page = 0;
 let pages = [];
+let contents = [];
+const chapter = $('#chapter');
 let sequence = 0;
 let returnFocus;
 let sending = false;
@@ -80,7 +86,7 @@ function setView(next, topic, replay = false) {
   reader.hidden = next !== 'book';
   letter.hidden = next !== 'letter';
   world?.set(next, station, topic, replay);
-  if (next !== 'book') $('#leaf').hidden = true;
+  if (next !== 'book') clearTurn();
 }
 
 function speak(who, text, choices = []) {
@@ -107,6 +113,7 @@ function talk() {
         ['Open ' + topics[station][0], () => openBook(station)],
         ['Ask Mia', () => visit('reception', station)],
       ];
+  if (atDesk || station === 'publications') options.splice(atDesk ? 2 : 1, 0, ['Media', () => openMedia()]);
   speak(atDesk ? mia : stations[station][0], stations[station][1], options);
   if (atDesk && !reduced.matches) {
     if (chat.visible()) world?.prepareChat();
@@ -124,7 +131,7 @@ async function visit(key, request, startPage = 0, direct = false) {
   setView('zoom');
   $('#back').focus({ preventScroll: true });
   if (world && !(await waitFor(id, 850))) return;
-  if (direct) return read(key, startPage);
+  if (direct) return read(request || key, startPage);
   if (request) return retrieve(request, false, startPage);
   talk();
 }
@@ -172,19 +179,49 @@ function goBack() {
   else talk();
 }
 const spread = () => (narrow.matches ? 1 : 2);
+const chapterAt = (index) => contents.find((entry) => entry.first <= index && index < entry.end);
+function clearTurn() {
+  const leaf = $('#leaf');
+  leaf.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
+  leaf.hidden = true;
+  leaf.replaceChildren();
+}
 function renderPages() {
   const last = page + spread() >= pages.length;
   $('#left').innerHTML = pages[page];
-  $('#right').innerHTML = pages[page + 1] || '<div class="endmark">✧</div>';
+  $('#right').innerHTML = narrow.matches ? '' : pages[page + 1] || '<div class="endmark">✧</div>';
   $('#left').scrollTop = $('#right').scrollTop = 0;
+  if (contents.length) {
+    const active = chapterAt(page);
+    chapter.value = active.id;
+    $('#volume').textContent = active.venue;
+    history.replaceState(null, '', '#publications/' + active.id);
+  }
   $('#previous').disabled = page === 0;
-  $('#next').textContent = last ? 'Close' : 'Next page';
+  const nextEntry = chapterAt(page + spread());
+  let nextLabel = last ? 'Close' : 'Next page';
+  if (nextEntry && nextEntry !== chapterAt(page)) {
+    nextLabel = nextEntry.titleOnly ? nextEntry.venue : 'Next chapter';
+  }
+  $('#next').textContent = nextLabel;
   $('#folio').textContent =
     page + 1 + (spread() === 2 && pages[page + 1] ? '–' + (page + 2) : '') + ' / ' + pages.length;
 }
 function openBook(key, start = 0) {
   sequence++;
-  pages = chapters(key);
+  ({ pages, contents } = chapters(key));
+  $('#contents').hidden = !contents.length;
+  chapter.replaceChildren(
+    ...contents.map(({ venue, name, id, first, end, titleOnly }, i) => {
+      if (titleOnly) return new Option(`${venue}  (${first + 1})`, id);
+      return new Option(`${i + 1}. ${venue} · ${name}  (${first + 1}–${end})`, id);
+    }),
+  );
+  if (contents.length) {
+    // Links identify a paper by name. Mia returns its index in the publication list.
+    const paper = typeof start === 'string' ? contents.find((entry) => entry.id === start) : contents[start];
+    start = paper?.first ?? 0;
+  }
   page = start - (start % spread());
   $('#volume').textContent = topics[key][0];
 
@@ -192,31 +229,72 @@ function openBook(key, start = 0) {
   setView('book', key);
   renderPages();
   $('#left').focus({ preventScroll: true });
-  history.replaceState(null, '', '#' + key);
+  if (!contents.length) history.replaceState(null, '', '#' + key);
 }
+chapter.onchange = () => {
+  const entry = contents.find((item) => item.id === chapter.value);
+  if (entry) {
+    moveTo(entry.first);
+    $('#left').focus({ preventScroll: true });
+  }
+};
 function turn(direction) {
-  const next = page + direction * spread();
+  moveTo(page + direction * spread());
+}
+function moveTo(next) {
+  if (next === page) return;
+  const direction = Math.sign(next - page);
   if (next < 0) return;
   if (next >= pages.length) return goBack();
+  clearTurn();
+  // A turning leaf overlays a new spread. At a chapter boundary change both
+  // leaves together, so the old paper never overlaps the next one.
+  if (reduced.matches || chapterAt(next) !== chapterAt(page)) {
+    page = next;
+    renderPages();
+    if (!reduced.matches)
+      $('#book').animate(
+        [
+          { opacity: 0.32, transform: 'translateY(5px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 250, easing: 'ease-out' },
+      );
+    return;
+  }
   const leaf = $('#leaf');
+  const double = !narrow.matches;
+  // For 1–2 → 3–4, page 1 stays still, page 2 turns and page 3 is its reverse.
+  // The live DOM already contains the new spread for fast clicks and screen readers.
+  function copyPage(right) {
+    const source = right ? $('#right') : $('#left');
+    const face = document.createElement('div');
+    face.className = 'page' + (right ? ' turn-right' : '');
+    face.innerHTML = source.innerHTML;
+    leaf.append(face);
+    face.scrollTop = source.scrollTop;
+    return face;
+  }
   leaf.hidden = false;
-  leaf.getAnimations().forEach((animation) => animation.cancel());
-  const front = direction > 0 && !narrow.matches ? $('#right') : $('#left');
-  leaf.innerHTML = front.innerHTML;
-  leaf.className = 'page';
-  leaf.scrollTop = front.scrollTop;
-  leaf.style.transformOrigin = direction > 0 ? 'left' : 'right';
-  leaf.style.left = direction > 0 && !narrow.matches ? '50%' : '0';
-  const flip = leaf.animate(
-    [{ transform: 'rotateY(0)' }, { transform: 'rotateY(' + -direction * 180 + 'deg)' }],
-    { duration: reduced.matches ? 0 : 470, easing: 'ease-in-out' },
-  );
-  flip.onfinish = () => {
-    leaf.hidden = true;
-    leaf.replaceChildren();
-  };
+  if (double) copyPage(direction < 0);
+  const front = copyPage(double && direction > 0);
   page = next;
   renderPages();
+  const timing = { duration: 480, easing: 'ease-in-out', fill: 'both' };
+  const flat = { transform: 'rotateY(0)' };
+  const flip = front.animate(
+    [flat, { transform: 'rotateY(' + -direction * (double ? 180 : 90) + 'deg)' }],
+    timing,
+  );
+  if (double) {
+    const reverse = copyPage(direction < 0);
+    reverse.animate([{ transform: 'rotateY(' + direction * 180 + 'deg)' }, flat], timing);
+  } else {
+    front.style.transformOrigin = direction > 0 ? 'left' : 'right';
+  }
+  flip.onfinish = () => {
+    if (leaf.contains(front)) clearTurn();
+  };
 }
 function compose(error = '') {
   sequence++;
@@ -305,12 +383,14 @@ document.addEventListener('click', (event) => {
   else visit('reception', key);
 });
 document.addEventListener('keydown', (event) => {
+  if (document.querySelector('dialog[open]') || event.target === chapter) return;
   if (event.key === 'Escape') goBack();
   if (view === 'book' && event.key === 'ArrowRight') turn(1);
   if (view === 'book' && event.key === 'ArrowLeft') turn(-1);
 });
-window.addEventListener('resize', () => {
+narrow.addEventListener('change', () => {
   if (view === 'book') {
+    clearTurn();
     page -= page % spread();
     renderPages();
   }
@@ -318,6 +398,18 @@ window.addEventListener('resize', () => {
 function route() {
   if (sending) return;
   const key = location.hash.slice(1);
+  if (key === 'media') return openMedia();
+  document.querySelector('#media-viewer[open]')?.close();
+  if (key.startsWith('publications/')) {
+    const target = key.split('/')[1];
+    const listed = $('#content-publications').content;
+    const valid =
+      target === 'manuscript'
+        ? listed.querySelector('[data-title-only]')
+        : [...listed.querySelectorAll('[data-paper]')].some((paper) => paper.dataset.paper === target);
+    if (!valid) return returnToHall();
+    return visit('reception', 'publications', target, true);
+  }
   if (key === 'talk') visit('reception');
   else if (key === 'experience') visit('reception', 'about', 2);
   else if (key === 'workshop') visit('reception', 'teaching');
@@ -327,7 +419,7 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=12');
+  const { createWorld } = await import('./world.js?v=14');
   world = await createWorld(stage, (key) => {
     if (key === 'cartographer') return visit('projects', null, 0, true);
     if (key === 'take') $('#choices button')?.click();
