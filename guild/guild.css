@@ -167,6 +167,13 @@ h1 {
   padding: 0.3em 0.5em;
   border-radius: 2px;
 }
+#stage:not(.ready):not(.flat) {
+  background: #211516 url('salon.webp') center / cover;
+}
+#stage:not(.ready) canvas,
+#stage:not(.ready) #hall {
+  visibility: hidden;
+}
 .spot {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -175,7 +182,7 @@ h1 {
   color: #fff4d7;
   font-size: clamp(14px, 1.18vw, 22px);
   text-shadow: 0 2px 3px #160e06;
-  background: #29141de8;
+  background: #211419e8;
   border: 1px solid #e5bc6a;
   padding: 0.34em 0.86em;
   box-shadow:
@@ -186,7 +193,12 @@ h1 {
 }
 .spot[data-open='reception'] {
   font-size: clamp(18px, 1.53vw, 26px);
-  background: #145a55;
+  background: #103c3aee;
+}
+.spot:not([data-open='reception']) {
+  padding: 0.25em 0.78em;
+  border-color: #fbc7739e;
+  font-size: clamp(14px, 1.09vw, 19px);
 }
 .spot::before {
   content: '';
@@ -518,7 +530,7 @@ noscript {
     font-size: 15px;
   }
   #foot nav {
-    gap: 0 6px;
+    gap: 0 2px;
   }
   #foot button {
     font-size: 15px;
@@ -610,13 +622,13 @@ noscript {
   background: #150c08ca;
 }
 .flat {
-  background: #24130d url('hall.webp') center / cover;
+  background: #24130d url('salon.webp') center / cover;
 }
 .flat #hall,
 .flat:not([data-view='hall']) #fallback {
   display: none;
 }
-@media (max-aspect-ratio: 1.39) {
+@media (max-aspect-ratio: 1.63), (min-aspect-ratio: 2.25), (max-width: 810px) {
   .spot:not([data-open='reception']) {
     display: none;
   }
@@ -724,7 +736,7 @@ noscript {
 }
 
 #dialogue {
-  padding-top: 36px;
+  padding-top: min(36px, 5dvh);
 }
 @media (max-width: 760px) {
   #book {
