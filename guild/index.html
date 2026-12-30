@@ -3,41 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kanghui Du · The Adventurers’ Guild</title>
-  <meta name="description" content="Visit Kanghui Du's research guild at Kyoto University. Explore human–robot interaction, publications, projects and teaching.">
+  <title>Kanghui Du · Human–Robot Interaction · Kyoto University</title>
+  <meta name="description" content="Kanghui Du is a postdoctoral researcher in human–robot interaction at Kyoto University. Explore his research, publications, projects and teaching.">
   <link rel="preload" href="salon.webp" as="image">
   <link rel="preload" href="mira-wave.webp" as="image">
-  <link rel="stylesheet" href="guild.css?v=7">
-  <script type="module" src="guild.js?v=8"></script>
+  <link rel="stylesheet" href="guild.css?v=9">
+  <link rel="stylesheet" href="pages.css?v=9">
+  <link rel="preload" href="garamond.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" src="guild.js?v=9"></script>
 </head>
 <body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-about" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8.2 6 0 0 1 16 0v2M8 14l4 4 4-4"/></symbol>
+  <symbol id="i-publications" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2-6-3-10-2v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2v15M5 8l4 1.3M5 11.5l4 1.3M15 9.3l4-1.3M15 12.8l4-1.3"/></symbol>
+  <symbol id="i-projects" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v6m0 7v4M15 5v3m0 8v6M5 14c3-7 8 2 12-4" /><path d="M16 7l4 4m0-4-4 4"/></symbol>
+  <symbol id="i-teaching" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8.5 12 3l10.5 5.5L12 14 1.5 8.5ZM5 11v6q7 5 14 0v-6M22 9v8m-1 3 1-3 1 3"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h16v15a2 2 0 0 1-2 2H4m1-1V4M5 9H2v10a2 2 0 0 0 4 0V5M9 8h4v4H9zm7 0h2m-2 4h2m-9 3h9m-9 3h6"/></symbol>
+  <symbol id="i-contact" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7M3 18l6-7m12 7-6-7"/></symbol>
+  <symbol id="i-reception" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18M2 20h20M12 5V3m-2 0h4M4 16v-2a8 8 0 0 1 16 0v2M7 13q0-3 3-4"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+</defs></svg>
 <main id="stage" data-view="hall">
   <canvas aria-label="Drag to look around the guild. Choose a destination below."></canvas>
   <div id="hall">
-    <button data-open="news" class="spot"><span>Noticeboard</span></button>
+    <button data-open="news" class="spot"><span>News</span></button>
     <button data-open="publications" class="spot"><span>Publications</span></button>
-    <button data-open="reception" class="spot"><span>Talk to Mira</span></button>
-    <button data-open="workshop" class="spot"><span>Workshop</span></button>
+    <button data-open="reception" class="spot"><svg><use href="#i-reception"/></svg><span>Talk to Mira</span></button>
+    <button data-open="teaching" class="spot"><span>Teaching</span></button>
     <button data-open="projects" class="spot"><span>Projects</span></button>
   </div>
   <header id="header">
-    <div><strong>Kanghui Du</strong><small>Human–Robot Interaction · Kyoto University</small></div>
-    <nav><a href="../index.html">Academic homepage</a><button data-open="contact">Write a letter</button></nav>
+    <div class="mark">
+      <svg width="45" height="45" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3">
+        <circle cx="24" cy="24" r="19"/><circle cx="24" cy="24" r="16" stroke-dasharray="1 4"/>
+        <path d="M24 0 26 10 24 14 22 10ZM24 48l-2-10 2-4 2 4ZM0 24l10-2 4 2-4 2ZM48 24l-10 2-4-2 4-2Z" fill="currentColor"/>
+        <rect x="13" y="17" width="22" height="14" rx="6"/><path d="M10 22v4m28-4v4M19 23v2m10-2v2" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+      <span>Research Portfolio</span>
+    </div>
+    <nav aria-label="External profiles">
+      <a href="https://scholar.google.com/citations?user=IefMhxsAAAAJ&amp;hl=en" target="_blank" rel="noreferrer">Google Scholar<svg><use href="#i-open"/></svg></a>
+      <a href="../index.html">Classic view<svg><use href="#i-open"/></svg></a>
+    </nav>
   </header>
   <div id="foot">
-    <h1>The Adventurers’ Guild</h1>
-    <p>Drag to look around · Select a place to visit</p>
-    <nav aria-label="Guild destinations">
-      <button data-open="news">News</button><button data-open="publications">Papers</button>
-      <button data-open="reception">Reception</button><button data-open="workshop">Workshop</button>
-      <button data-open="projects">Projects</button>
+    <div class="identity">
+      <button class="cameo" data-open="about" aria-label="Meet Kanghui Du">
+        <img src="../personal%20photo.jpg" width="128" height="128" alt="Kanghui Du">
+      </button>
+      <div class="intro">
+        <p class="field">Human–Robot Interaction</p>
+        <h1>Kanghui Du</h1>
+        <p class="appointment">Postdoctoral Researcher <span>·</span> Kyoto University</p>
+      </div>
+    </div>
+    <nav class="sections" aria-label="Portfolio sections">
+      <button data-open="about"><svg><use href="#i-about"/></svg>Profile</button>
+      <button data-open="publications"><svg><use href="#i-publications"/></svg>Publications</button>
+      <button data-open="projects"><svg><use href="#i-projects"/></svg>Projects</button>
+      <button data-open="teaching"><svg><use href="#i-teaching"/></svg>Teaching</button>
+      <button data-open="news"><svg><use href="#i-news"/></svg>News</button>
+      <button data-open="contact"><svg><use href="#i-contact"/></svg>Contact</button>
     </nav>
   </div>
+  <audio id="score" preload="none" loop src="twilight.mp3"></audio>
+  <button type="button" class="music" aria-label="Background music" title="Twilight at the Guild" aria-pressed="false">
+    <svg><use href="#i-music"/></svg><span>Music</span><i aria-hidden="true"></i>
+  </button>
+  <span id="music-status" role="status"></span>
   <nav id="crumbs" aria-label="Return">
     <button id="back" hidden>Guild hall</button>
     <button id="home" aria-label="Return directly to the guild hall">Guild hall</button>
   </nav>
-  <section id="dialogue" hidden>
+  <section id="dialogue" tabindex="-1" hidden>
     <div aria-live="polite"><strong id="speaker"></strong><p id="speech"></p></div>
     <div id="choices"></div>
   </section>
@@ -54,14 +93,18 @@
     </nav>
   </section>
   <section id="letter" hidden>
-    <form id="message">
-      <h2>A letter to Kanghui</h2>
-      <a href="mailto:du.kanghui.2n@kyoto-u.ac.jp">du.kanghui.2n@kyoto-u.ac.jp</a>
-      <label>Subject<input id="subject" maxlength="120" required></label>
-      <label>Message<textarea id="body" rows="6" maxlength="1500" required></textarea></label>
-      <small>Seal your letter here, then send it from your email app.</small>
-      <span id="form-error" role="alert"></span>
-      <button type="submit">Seal letter</button>
+    <form id="message" action="https://formsubmit.co/ajax/du.kanghui.2n@kyoto-u.ac.jp" method="post">
+      <header><h2>A letter to Kanghui</h2><span>Kyoto University</span></header>
+      <div class="sender">
+        <label>Your name<input id="sender-name" name="name" autocomplete="name" maxlength="100" required></label>
+        <label>Your email<input id="sender-email" type="email" name="email" autocomplete="email" maxlength="254" required></label>
+      </div>
+      <label>Subject <small>(optional)</small><input id="subject" name="subject" maxlength="120"></label>
+      <label>Message<textarea id="body" name="message" rows="4" maxlength="3000" required></textarea></label>
+      <input name="_honey" autocomplete="off" tabindex="-1" hidden aria-hidden="true">
+      <small>Sent to <a href="mailto:du.kanghui.2n@kyoto-u.ac.jp">du.kanghui.2n@kyoto-u.ac.jp</a> via <a href="https://formsubmit.co/privacy.pdf" target="_blank" rel="noreferrer">FormSubmit</a>, which retains submissions for 30 days. Your email is used for replies.</small>
+      <div id="form-error" role="alert" tabindex="-1"></div>
+      <button id="send" type="submit">Seal &amp; send letter</button>
     </form>
   </section>
   <p id="fallback" hidden>The illustration could not load. Use the menu below to read the archives.</p>
@@ -101,39 +144,39 @@
         <div class="section-label">news</div>
         <div class="section-body">
           <div class="news-list">
-            <article class="news-item">
+            <article class="news-item" data-section="service">
               <time datetime="2026-10">Oct 2026</time>
               <p>Served on the technical program committee for the <a href="https://www.mleil.com/committee/" target="_blank" rel="noreferrer">2026 International Conference on Machine Learning, Embodied Intelligence and Large Models (MLEIL)</a> in Changsha.</p>
             </article>
-            <article class="news-item">
+            <article class="news-item" data-section="service">
               <time datetime="2026-08">Aug 2026</time>
               <p>Joined the editorial team for the <a href="https://www.elspublishing.com/journals/rl/special_issues/" target="_blank" rel="noreferrer"><em>Robot Learning</em> special issue on medical embodied intelligence in the era of foundation models</a>.</p>
             </article>
-            <article class="news-item">
+            <article class="news-item" data-section="conferences">
               <time datetime="2026-04">Apr 2026</time>
               <p>Co-organized and co-chaired the Human–Robot Interaction Technology session (FIRST Conference Sub-forum VII) with Ruojing Wang at <a href="https://fairplus.cn/en/activity/1-7/" target="_blank" rel="noreferrer">FAIR plus 2026</a> in Shenzhen. The session focused on interaction mechanisms and robot applications in commercial and everyday environments. <a href="https://www.linkedin.com/posts/jim-t%C3%B8rresen-50919b10_robots-robotics-ai-activity-7454473469368586240-MV9v" target="_blank" rel="noreferrer">Speaker recap</a>.</p>
             </article>
-            <article class="news-item">
+            <article class="news-item" data-section="profile">
               <time datetime="2025-09">Sep 2025</time>
               <p>Completed Ph.D. in Human-Robot Interaction at Kyoto University.</p>
             </article>
-            <article class="news-item">
+            <article class="news-item" data-section="conferences">
               <time datetime="2025-03">Mar 2025</time>
               <p>Presented my HRI 2025 work in Melbourne at the ACM/IEEE International Conference on Human-Robot Interaction before completing my Ph.D.</p>
             </article>
-            <article class="news-item">
+            <article class="news-item" data-section="conferences">
               <time datetime="2025-01">Jan 2025</time>
               <p>Presented poster on human-inspired solutions for sudden robot stops at MoonShot 2025.</p>
             </article>
-            <article class="news-item">
+            <article class="news-item" data-section="profile">
               <time datetime="2024-04">Apr 2024</time>
               <p>Served as Research Assistant at the HRI Lab, Kyoto University.</p>
             </article>
-            <article class="news-item">
+            <article class="news-item" data-section="profile">
               <time datetime="2023-08">Aug 2023</time>
               <p>Began collaboration with ATR as an assisting international researcher.</p>
             </article>
-            <article class="news-item">
+            <article class="news-item" data-section="profile">
               <time datetime="2022-12">2022</time>
               <p>Passed the Japanese-Language Proficiency Test N1.</p>
             </article>
@@ -162,7 +205,7 @@
               <p class="abstract">Uses depth sensing to recognize rare but socially meaningful actions in public environments.</p>
               <p><a href="https://www.mdpi.com/1424-8220/20/10/2758/pdf" target="_blank" rel="noreferrer">PDF (open access)</a></p>
             </li>
-            <li class="publication-item">
+            <li class="publication-item" data-status="submitted">
               <h2>Replicating the Suggestive Avoidance Model for Robot Repeated Obstruction Prevention in a Spanish University</h2>
               <p class="citation">Du, Kanghui, D. Brsci&#263;, A. G. Ana&#237;s, T. Kanda, and A. Sanfeliu. Submitted to ACM THRI, 2025.</p>
               <p class="abstract">Extends prior suggestive avoidance work by examining repeated obstruction prevention in a new university setting.</p>
@@ -171,33 +214,7 @@
         </div>
       </template>
 <template id="content-projects"><h2>Research expeditions</h2><p class="intro">Social intelligence, built and studied in the real world.</p><article><span class="tag">JST Moonshot · Goal 1</span><h3>An avatar-symbiotic society</h3><p>Contributing to the HRI Lab’s research on moral computing within Hiroshi Ishiguro’s project, exploring how robots and cybernetic avatars can interact appropriately in everyday environments.</p><a href="https://www.jst.go.jp/moonshot/en/program/goal1/11_ishiguro.html" target="_blank" rel="noreferrer">Explore the official project</a></article><article><span class="tag">JST CREST · 2017–2023</span><h3>Symbiotic robots in public spaces</h3><p>Research into moral interaction and socially aware behavior within Takayuki Kanda’s project, Human-Robot Interaction for Symbiotic Robots in a Public Space in a City.</p><a href="https://www.robot.soc.i.kyoto-u.ac.jp/en/research/english-crest-project.html" target="_blank" rel="noreferrer">Explore the research</a></article></template>
-<template id="content-workshop"><h2>The automaton workshop</h2><p class="intro">Teaching machines how to share our world.</p><article><span class="tag">Current research</span><h3>VLMs, LLMs & robot interaction</h3><p>I design robot interaction systems using vision-language and large language models, with an emphasis on communicating intent and behaving naturally in public environments.</p></article><article><span class="tag">Social robot navigation</span><h3>A little movement says a lot</h3><p>My research explores how robots can respond to obstruction and signal sudden stops through human-inspired motion.</p><button class="text-button" data-open="publications">Read the research papers</button></article><article><span class="tag">Teaching & experience</span>
-        <div class="section-label">teaching</div>
-        <div class="section-body">
-          <div class="two-column">
-            <div>
-              <p>
-                At Kyoto University, I worked as a Teaching Assistant for Introduction to Artificial Intelligence,
-                Human-Robot Interaction, Practice of Information Systems, Design Principles for Information and
-                Communication Technology, and ILAS Seminar.
-              </p>
-              <p>
-                Teaching has been an important part of my academic work, helping me support students from diverse
-                backgrounds while refining how I explain research ideas and technical systems.
-              </p>
-            </div>
-            <div class="notes-box">
-              <h3>Awards & Honors</h3>
-              <ul>
-                <li>JSPS DC1 Research Fellow</li>
-                <li>JSPS Grant, 220,000 JPY, Role: PI</li>
-                <li>JLPT N1</li>
-                <li>ACM-ICPC Asia Beijing Regional Bronze Medal</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </article></template>
+
 <template id="content-contact"><h2>Send a raven</h2>
         <div class="section-label">contact</div>
         <div class="section-body">

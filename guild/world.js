@@ -1,4 +1,4 @@
-import { performanceAt, drawActor, pickupSeconds } from './receptionist.js?v=8';
+import { performanceAt, drawActor, pickupSeconds, artwork } from './receptionist.js?v=9';
 const W = 1672,
   H = 941,
   center = 836,
@@ -13,16 +13,16 @@ const smooth = (n) => {
 const ease = (n) => (n < 0.5 ? 4 * n * n * n : 1 - 4 * (1 - n) ** 3);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const locations = {
-  reception: [center, 612],
-  news: [113, 414],
+  reception: [center, 610],
+  news: [125, 413],
   publications: [315, 369],
-  workshop: [1510, 454],
-  projects: [1430, 746],
+  teaching: [1510, 454],
+  projects: [1130, 596],
 };
 const closeups = {
   news: [160, 380, 2.05],
   publications: [319, 359, 2.1],
-  workshop: [1493, 401, 2.45],
+  teaching: [1493, 401, 2.45],
   projects: [1440, 791, 2.02],
 };
 async function paint(name) {
@@ -94,6 +94,73 @@ function blink(c, t) {
   }
 }
 
+// Loose objects on the counter stay in the room until Mira takes them.
+function roll(c) {
+  c.save();
+  c.translate(1130, 528);
+  c.rotate(-0.07);
+  glow(c, 0, 15, 95, 12, '#170804cc');
+  const vellum = c.createLinearGradient(0, -13, 0, 13);
+  for (const [stop, color] of [
+    [0, '#9a6037'],
+    [0.2, '#ffefcb'],
+    [0.55, '#edcb98'],
+    [1, '#8d4d31'],
+  ])
+    vellum.addColorStop(stop, color);
+  c.fillStyle = vellum;
+  c.fillRect(-63, -13, 126, 26);
+  c.strokeStyle = '#713a22';
+  c.strokeRect(-63, -13, 126, 26);
+  for (const side of [-1, 1]) {
+    const x = 63 * side;
+    c.fillStyle = '#916239';
+    c.fillRect(x - 4, -14, 8, 28);
+    c.fillStyle = '#fbc361';
+    c.fillRect(x - 1, -14, 2, 28);
+    const brass = c.createRadialGradient(x + 3 * side, -5, 0, x + 4 * side, 0, 12);
+    brass.addColorStop(0, '#fff2ba');
+    brass.addColorStop(0.45, '#b8742a');
+    brass.addColorStop(1, '#391507');
+    c.fillStyle = brass;
+    c.beginPath();
+    c.ellipse(x + 7 * side, 0, 7, 11, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
+}
+function notice(c) {
+  c.save();
+  c.translate(127, 334);
+  c.rotate(0.04);
+  c.shadowColor = '#18040399';
+  c.shadowBlur = 6;
+  c.shadowOffsetY = 4;
+  const paper = c.createLinearGradient(-37, -28, 35, 55);
+  paper.addColorStop(0, '#ffebba');
+  paper.addColorStop(1, '#d4a66f');
+  c.fillStyle = paper;
+  c.fillRect(-38, -51, 76, 103);
+  c.shadowColor = 'transparent';
+  c.strokeStyle = '#a16732';
+  c.strokeRect(-34, -47, 68, 95);
+  c.fillStyle = '#7a1c18';
+  c.font = 'bold 12px Georgia,serif';
+  c.textAlign = 'center';
+  c.fillText('NEWS', 0, -23);
+  for (let i = 0; i < 7; i++) c.fillRect(-26, i * 6 - 14, 49 - 4 * Math.sin(i * 3.8) - i, 1);
+  c.fillStyle = '#9f1924';
+  c.beginPath();
+  c.arc(19, 34, 10, 0, 2 * Math.PI);
+  c.fill();
+  c.stroke();
+  c.beginPath();
+  c.arc(0, -45, 4, 0, 2 * Math.PI);
+  c.fill();
+  c.restore();
+}
+
 export async function createWorld(stage, choose) {
   const canvas = stage.querySelector('canvas');
   const c = canvas.getContext('2d', { alpha: false });
@@ -118,10 +185,9 @@ export async function createWorld(stage, choose) {
         });
     return pending[sheet];
   }
-  const books = ['pivot', 'reach', 'return', 'give'];
-  const mail = ['post', 'seal'];
   async function prepare(key) {
-    const sheets = key === 'contact' ? mail : books;
+    const sheets = artwork(key);
+    if (key === 'teaching') sheets.push('stand');
     return (await Promise.all(sheets.map(load))).every(Boolean);
   }
   const spots = [...stage.querySelectorAll('.spot')];
@@ -168,7 +234,7 @@ export async function createWorld(stage, choose) {
   let frame,
     last = 0;
   const isDesk = () => mode === 'book' || mode === 'letter';
-  const isOffer = () => ['fetch', 'offer', 'writing', 'sealed'].includes(mode);
+  const isOffer = () => ['fetch', 'offer', 'writing', 'sealing', 'sealed'].includes(mode);
   function target() {
     let scale = base,
       x = center,
@@ -178,10 +244,12 @@ export async function createWorld(stage, choose) {
     let reading = 0;
     if (mode === 'hall') {
       cx += panX - lookX * 11;
-      cy += panY - lookY * 6;
+      // Keep the desk and the talk control above the profile on wide displays.
+      cy += panY - lookY * 6 - Math.max(0, 140 * base - height * 0.19);
     } else if (isDesk()) {
       scale = base * 2.65;
       y = actor?.book?.y ?? desk;
+      x = actor?.book?.x ?? center;
       reading = 1;
     } else if (closeups[station]) {
       let m;
@@ -285,6 +353,7 @@ export async function createWorld(stage, choose) {
           actor.book.x = actor.x + (actor.book.x - actor.x) * fit;
           actor.book.y = edge + (actor.book.y - edge) * fit;
           actor.book.r *= fit;
+          if (actor.book.height) actor.book.height *= fit;
         }
       }
     }
@@ -301,6 +370,13 @@ export async function createWorld(stage, choose) {
         emptyInkwell(c, salon);
       }
 
+      if (actor.sheet === 'owl' && actor.taken && art.stand) {
+        c.save();
+        c.clip(new Path2D('M1440 275 H1527 L1536 319 L1588 411 L1597 495 H1439 Z'));
+        c.drawImage(art.stand, 1420, 255, 200, 260);
+        c.restore();
+      }
+      if (actor.sheet !== 'dispatch' || !actor.taken) notice(c);
       const { x, book, away } = actor;
       if (away < 0.3) {
         c.save();
@@ -312,7 +388,14 @@ export async function createWorld(stage, choose) {
       }
 
       drawActor(c, art, actor, blink, letter);
-      if (book) offer = { x: l + book.x * s, y: b + book.y * s, r: book.r * s };
+      if (actor.sheet !== 'map' || !actor.taken) roll(c);
+      if (book)
+        offer = {
+          x: l + book.x * s,
+          y: b + book.y * s,
+          r: book.r * s,
+          height: (book.height || book.r) * s,
+        };
       if (away > 0) {
         // Trace the foreground silhouettes, not a rectangle through her wrist.
         c.save();
@@ -375,7 +458,7 @@ export async function createWorld(stage, choose) {
       mode === 'offer' &&
       offer &&
       Math.abs(e.clientX - offer.x) < offer.r * 0.48 &&
-      Math.abs(e.clientY - offer.y) < offer.r * 0.53
+      Math.abs(e.clientY - offer.y) < offer.height * 0.55
     )
       return 'take';
     const x = (e.clientX - camera.l) / camera.s,
@@ -388,8 +471,8 @@ export async function createWorld(stage, choose) {
       (x > 1300 && x < 1422 && y > 495 && y < 554)
     )
       k = 'publications';
-    if (x > 1430 && x < 1590 && y > 268 && y < 500) k = 'workshop';
-    if (x > 1240 && y > 685) k = 'projects';
+    if (x > 1430 && x < 1590 && y > 268 && y < 500) k = 'teaching';
+    if ((x > 1240 && y > 685) || (x > 1040 && x < 1215 && y > 493 && y < 552)) k = 'projects';
     if (x > 1240 && x < 1346 && y > 402 && y < 552 && !k) k = 'contact';
     if (
       (x > 366 && x < 450 && y > 490 && y < 561) ||
@@ -401,22 +484,7 @@ export async function createWorld(stage, choose) {
       return 'greet';
     }
     if (mode !== 'talk') return;
-    if (station === 'reception')
-      return {
-        reception: 'Profile',
-        contact: 'Write a letter',
-        publications: 'Publications',
-        news: 'News',
-        workshop: 'Workshop',
-        projects: 'Projects',
-      }[k];
-    if (k === station)
-      return {
-        news: 'Read dispatches',
-        publications: 'Browse papers',
-        workshop: 'Open field notes',
-        projects: x > 1490 ? 'CREST' : 'Moonshot',
-      }[k];
+    if (station === 'reception' || k === station) return k;
   }
   canvas.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0) return;
@@ -484,7 +552,7 @@ export async function createWorld(stage, choose) {
       greeting = performance.now();
     const previous = mode;
     mode = next;
-    if (next !== 'writing') letter = [];
+    if (next !== 'writing' && next !== 'sealing') letter = [];
     station = where === 'contact' ? 'reception' : where;
     if (key) topic = key;
     if (next === 'hall') panX = panY = mouseX = mouseY = 0;
@@ -517,9 +585,14 @@ export async function createWorld(stage, choose) {
   resize();
   render(performance.now());
   stage.classList.add('ready');
-  prepare(location.hash === '#contact' ? 'contact' : 'about');
+  prepare(location.hash.slice(1) || 'about');
   function inscribe(subject, body) {
     letter = [subject, body].map((line) => Array.from(line.trim()).slice(0, 18));
   }
-  return { set, prepare, pickupSeconds, finishGreeting, inscribe };
+  function seal() {
+    since = performance.now();
+    mode = 'sealing';
+    refresh();
+  }
+  return { set, prepare, pickupSeconds, finishGreeting, inscribe, seal };
 }

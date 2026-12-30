@@ -1,3 +1,6 @@
+import { chapters } from './chapters.js?v=9';
+import { deliver, notices } from './letter.js?v=9';
+import './sound.js?v=9';
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const hall = $('#hall');
@@ -7,53 +10,47 @@ const letter = $('#letter');
 const form = $('#message');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 760px)');
-const materials = (name) => document.getElementById('content-' + name).content;
-const email = materials('contact').querySelector('a').href;
-const titles = {
-  about: 'Profile',
-  experience: 'Experience',
-  workshop: 'Workshop',
-  publications: 'Publications',
-  projects: 'Projects',
-  news: 'News',
-  contact: 'Write a letter',
+
+const topics = {
+  about: [
+    'Profile',
+    'I’ll get Kanghui’s card from the drawer.',
+    'Tap his card for his research, education and experience.',
+  ],
+  publications: [
+    'Publications',
+    'I’ll get the red volume from the archive.',
+    'Tap the cover for papers and PDF links.',
+  ],
+  projects: ['Projects', 'Let me unroll the project map.', 'Tap the map to explore Moonshot and CREST.'],
+  teaching: [
+    'Teaching',
+    'Let’s wind up the clockwork owl.',
+    'Tap the owl for the courses Kanghui helped teach.',
+  ],
+  news: ['News', 'Let me check the noticeboard.', 'Tap the notice for conferences and academic service.'],
+  contact: [
+    'Contact',
+    'I’ll bring you a quill and parchment.',
+    'Tap the parchment to send Kanghui a message.',
+  ],
+};
+const mira = 'Mira · Guild receptionist';
+const stations = {
+  reception: ['Reception', 'Welcome! What would you like to know about Kanghui?'],
+  news: ['Noticeboard', 'Conferences, session chairing and academic service.'],
+  publications: ['Archives', 'Three published papers with PDF links and one submitted manuscript.'],
+  teaching: ['Clockwork owl', 'Kanghui has assisted with five courses at Kyoto University.'],
+  projects: ['Map table', 'Follow two research projects supported by JST in Japan.'],
 };
 let world;
-const stations = {
-  reception: 'Reception',
-  news: 'Noticeboard',
-  publications: 'Archives',
-  workshop: 'Workshop',
-  projects: 'Map table',
-};
-const greetings = {
-  reception: ['Mira · Guild receptionist', 'Welcome to Kanghui’s guild. What can I find for you?'],
-  news: ['Noticeboard', 'The latest dispatches from conferences, fieldwork and the guild.'],
-  publications: [
-    'Archives',
-    'Four manuscripts are shelved here. Three include links to the published papers.',
-  ],
-  workshop: [
-    'Clockwork owl',
-    'Curious how robots share a crowded space with people? Take a look at Kanghui’s field notes.',
-  ],
-  projects: ['Expedition table', 'Two routes are marked on the map. Choose a project to trace its story.'],
-};
-const source = {
-  about: 'His profile is in the red book.',
-  experience: 'His teaching and field records are in this register.',
-  news: 'Let me fetch the latest dispatches.',
-  workshop: 'Let me find his workshop notes.',
-  projects: 'I’ll find the expedition log for you.',
-  publications: 'I’ll look for his research papers on the upper shelf.',
-};
-
 let view = 'hall';
 let station = 'reception';
 let page = 0;
 let pages = [];
 let sequence = 0;
 let returnFocus;
+let sending = false;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, reduced.matches ? 0 : ms));
 const waitFor = async (id, ms) => {
   await pause(ms);
@@ -72,11 +69,7 @@ function setView(next, topic, replay = false) {
   $('#foot').hidden = next !== 'hall';
   $('#back').hidden = next === 'hall';
   $('#back').textContent =
-    next === 'hall' || next === 'talk' || next === 'zoom'
-      ? 'Guild hall'
-      : station === 'reception' || station === 'contact'
-        ? 'Reception'
-        : stations[station];
+    next === 'hall' || next === 'talk' || next === 'zoom' ? 'Guild hall' : stations[station][0];
   dialogue.hidden = !['talk', 'fetch', 'offer', 'sealed', 'writing'].includes(next);
   reader.hidden = next !== 'book';
   letter.hidden = next !== 'letter';
@@ -100,214 +93,72 @@ function speak(who, text, choices = []) {
 
 function talk() {
   sequence++;
-  if (station === 'contact') station = 'reception';
   setView('talk');
-
-  const ask = (key) => [titles[key], () => fetchVolume(key)];
-  const options = {
-    reception: ['about', 'experience', 'workshop', 'publications', 'projects', 'news', 'contact'].map(ask),
-    news: [['Read dispatches', () => openBook('news')]],
-    publications: [['Browse papers', () => openBook('publications')]],
-    projects: [
-      ['Moonshot', () => openBook('projects')],
-      ['CREST', () => openBook('projects', narrow.matches ? 1 : 0)],
-    ],
-    workshop: [
-      ['Open field notes', () => openBook('workshop')],
-      ['Ask the receptionist', () => visit('reception')],
-    ],
-  };
-  speak(...greetings[station], options[station]);
+  const atDesk = station === 'reception';
+  const options = atDesk
+    ? Object.keys(topics).map((key) => [topics[key][0], () => retrieve(key)])
+    : [
+        ['Open ' + topics[station][0], () => openBook(station)],
+        ['Ask Mira', () => visit('reception', station)],
+      ];
+  speak(atDesk ? mira : stations[station][0], stations[station][1], options);
   $('#choices button').focus({ preventScroll: true });
 }
 
-async function visit(key, request) {
+async function visit(key, request, startPage = 0) {
+  if (sending) return;
   const id = ++sequence;
   if (view === 'hall') returnFocus = document.activeElement;
   station = key;
-  world?.prepare(request || key);
-
+  if (request) world?.prepare(request);
   setView('zoom');
-
   $('#back').focus({ preventScroll: true });
-  if (!(await waitFor(id, 860))) return;
-  if (key === 'contact' || request === 'contact') return fetchVolume('contact');
-  if (request) return fetchVolume(request);
+  if (world && !(await waitFor(id, 850))) return;
+  if (request) return retrieve(request, false, startPage);
   talk();
 }
 
-async function fetchVolume(key, replay = false) {
+function read(key, startPage) {
+  if (key === 'contact') compose();
+  else openBook(key, startPage);
+}
+async function retrieve(key, replay = false, startPage = 0) {
   const id = ++sequence;
-  const stationery = key === 'contact';
-  if (world) {
-    // Lower the waving hand before the first turn, even on a deep link.
-    const [ready] = await Promise.all([world.prepare(key), pause(world.finishGreeting())]);
+  if (!world) return read(key, startPage);
+  const loading = setTimeout(() => {
     if (id !== sequence) return;
-    if (!ready) return stationery ? compose() : openBook(key);
-  }
+    dialogue.hidden = false;
+    speak(mira, topics[key][1], [['Skip animation', () => read(key, startPage)]]);
+  }, 500);
+  const [ready] = await Promise.all([world.prepare(key), pause(world.finishGreeting())]);
+  clearTimeout(loading);
+  if (id !== sequence) return;
+  if (!ready) return read(key, startPage);
   setView('fetch', key, replay);
-  speak(greetings.reception[0], stationery ? 'Let me get the quill and parchment.' : source[key], [
-    [
-      'Skip animation',
-      () => {
-        sequence++;
-        offerVolume(key);
-      },
-    ],
-  ]);
+  speak(mira, topics[key][1], [['Skip animation', () => read(key, startPage)]]);
   $('#back').focus({ preventScroll: true });
-  if (world && (replay || !reduced.matches)) {
+  if (replay || !reduced.matches) {
     await new Promise((resolve) => setTimeout(resolve, world.pickupSeconds(key) * 1000));
   }
-  if (id === sequence) offerVolume(key);
-}
-function offerVolume(key) {
-  const stationery = key === 'contact';
+  if (id !== sequence) return;
   setView('offer', key);
-
-  const action = stationery ? ['Take the quill', compose] : ['Open ' + titles[key], () => openBook(key)];
-  speak(
-    greetings.reception[0],
-    stationery
-      ? 'Here’s a sheet of parchment and my best quill.'
-      : 'Here you are. Tap the cover to open it.',
-    world
-      ? [action, [reduced.matches ? 'Play animation' : 'Replay', () => fetchVolume(key, true)]]
-      : [action],
-  );
+  speak(mira, topics[key][2], [
+    [key === 'contact' ? 'Write a letter' : 'Open ' + topics[key][0], () => read(key, startPage)],
+    [reduced.matches ? 'Play animation' : 'Replay', () => retrieve(key, true, startPage)],
+  ]);
   $('#choices button').focus({ preventScroll: true });
 }
-
 function returnToHall() {
+  if (sending) return;
   sequence++;
-
   setView('hall');
-
   if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
 }
 function goBack() {
-  if (view === 'hall') return;
+  if (sending || view === 'hall') return;
   if (view === 'talk' || view === 'zoom') returnToHall();
   else talk();
 }
-const plates = {
-  kyoto: [0, 'Kyoto campus in autumn'],
-  teaching: [1, 'Learning how robots move'],
-  public: [2, 'Sharing a street with a robot'],
-  avatar: [3, 'Remote interaction through an avatar'],
-  conference: [4, 'A human–robot interaction session'],
-  depth: [5, 'Sensing a person in depth'],
-  stop: [6, 'An unexpected stop'],
-  path: [7, 'Signalling a change of direction'],
-  campus: [8, 'Navigation on a university campus'],
-  notes: [9, 'Sketches from the workshop'],
-  vision: [10, 'Connecting language and vision'],
-  social: [11, 'Meeting a robot in a shopping arcade'],
-};
-function illustration(name) {
-  const [id, caption] = plates[name];
-  const pos = (id % 2) * 100 + '% ' + Math.floor((id % 6) / 2) * 50 + '%';
-  return `<figure class="study"><div role="img" aria-label="${caption}" style="background-image:url('${id < 6 ? 'folio' : 'field'}.webp');background-position:${pos}"></div><figcaption>Illustration · ${caption}</figcaption></figure>`;
-}
-function section(title, plate, body) {
-  return illustration(plate) + '<h2>' + title + '</h2>' + body;
-}
-function chapters(key) {
-  const profile = materials('about').querySelectorAll('p');
-  const teaching = materials('workshop').querySelector('.two-column');
-  const projects = materials('projects').querySelectorAll('article');
-  const funding = profile[3].querySelectorAll('a');
-  switch (key) {
-    case 'about':
-      return [
-        '<div class="author"><img class="portrait" src="../personal photo.jpg" alt="Kanghui Du"><div><span class="tag">Kyoto University</span><h2>Kanghui Du</h2><em>Human–Robot Interaction</em></div></div>' +
-          profile[0].outerHTML +
-          '<button data-open="experience">Education & experience</button>',
-        section(
-          'In the field',
-          'public',
-          '<p>I study how robots communicate with people through motion. What should a robot do when someone blocks its path? How can it make a sudden stop easier to understand?</p><p>My work combines field experiments with studies of human behavior.</p><button data-open="publications">Read the papers</button>',
-        ),
-        section(
-          'Research projects',
-          'avatar',
-          '<p>At Kyoto University’s HRI Lab, I have contributed to two JST projects. Moonshot explores participation through cybernetic avatars. CREST focuses on how people and robots share urban spaces.</p><button data-open="projects">Projects & funding</button>',
-        ),
-        section(
-          'Contact',
-          'notes',
-          materials('contact').querySelector('.section-body').innerHTML +
-            '<button data-open="contact">Write a letter</button>',
-        ),
-      ];
-    case 'experience':
-      return [
-        section('Education', 'kyoto', profile[1].outerHTML),
-        section(
-          'Research experience',
-          'vision',
-          '<p>I am a postdoctoral researcher at Kyoto University.</p>' + profile[2].outerHTML,
-        ),
-        section('Teaching', 'teaching', teaching.children[0].innerHTML),
-        illustration('notes') + teaching.children[1].innerHTML,
-      ];
-    case 'projects':
-      return Array.from(projects, (project, i) => {
-        const copy = project.cloneNode(true);
-        copy.querySelector('a').textContent = 'Project overview';
-        const source = funding[i + 2].cloneNode(true);
-        source.textContent = 'JST funding report ↗';
-        const amount = i ? '¥289 million' : '¥9.08 billion';
-        const period = i
-          ? 'Total project funding'
-          : 'Total commissioned research funding · First five years';
-        return (
-          illustration(i ? 'social' : 'avatar') +
-          copy.innerHTML +
-          `<div class="funding"><strong>${amount}</strong><small>${period}</small>${source.outerHTML}</div>`
-        );
-      });
-    case 'workshop':
-      return Array.from(materials('workshop').querySelectorAll('article'))
-        .slice(0, 2)
-        .map((entry, i) => illustration(i ? 'path' : 'vision') + entry.innerHTML);
-    case 'publications':
-      return Array.from(materials(key).querySelectorAll('li'), (paper, i) => {
-        const item = paper.cloneNode(true);
-        const abstract = item.querySelector('.abstract');
-        const link = item.querySelector('a');
-        if (link) {
-          const wrapper = link.parentElement;
-          link.className = 'paper-link';
-          item.querySelector('h2').after(link);
-          if (!wrapper.textContent.trim()) wrapper.remove();
-        }
-        item.querySelector('.citation').before(abstract);
-        return illustration(['stop', 'path', 'depth', 'campus'][i]) + item.innerHTML;
-      });
-    case 'news': {
-      const items = [...materials(key).querySelectorAll('article')];
-      return [
-        [0, 2, 'notes', 'Academic service'],
-        [2, 3, 'conference', 'FAIR plus 2026'],
-        [3, 5, 'stop', 'HRI 2025 & graduation'],
-        [5, 6, 'avatar', 'Moonshot 2025'],
-        [6, 8, 'vision', 'Research appointments'],
-        [8, 9, 'kyoto', 'Japanese proficiency'],
-      ].map(([start, end, plate, title]) =>
-        section(
-          title,
-          plate,
-          items
-            .slice(start, end)
-            .map((item) => item.outerHTML)
-            .join(''),
-        ),
-      );
-    }
-  }
-}
-
 const spread = () => (narrow.matches ? 1 : 2);
 function renderPages() {
   const last = page + spread() >= pages.length;
@@ -315,7 +166,7 @@ function renderPages() {
   $('#right').innerHTML = pages[page + 1] || '<div class="endmark">✧</div>';
   $('#left').scrollTop = $('#right').scrollTop = 0;
   $('#previous').disabled = page === 0;
-  $('#next').textContent = last ? 'Return book' : 'Next page';
+  $('#next').textContent = last ? 'Close' : 'Next page';
   $('#folio').textContent =
     page + 1 + (spread() === 2 && pages[page + 1] ? '–' + (page + 2) : '') + ' / ' + pages.length;
 }
@@ -323,10 +174,9 @@ function openBook(key, start = 0) {
   sequence++;
   pages = chapters(key);
   page = start;
-  $('#volume').textContent = titles[key];
+  $('#volume').textContent = topics[key][0];
 
-  $('#book').dataset.binding =
-    station === 'reception' || ['experience', 'about', 'news'].includes(key) ? 'red' : 'green';
+  $('#book').dataset.topic = key;
   setView('book', key);
   renderPages();
   $('#left').focus({ preventScroll: true });
@@ -356,48 +206,61 @@ function turn(direction) {
   page = next;
   renderPages();
 }
-function compose() {
+function compose(error = '') {
   sequence++;
   setView('letter', 'contact');
-  $('#subject').focus({ preventScroll: true });
+  $('#form-error').textContent = error;
+  if (error) {
+    $('#form-error').focus();
+  } else {
+    form.scrollTop = 0;
+    $('#sender-name').focus({ preventScroll: true });
+  }
   history.replaceState(null, '', '#contact');
 }
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const subject = $('#subject').value.trim();
-  const body = $('#body').value.trim();
-  if (!subject || !body) {
-    $('#form-error').textContent = 'Please fill in both the subject and the message.';
+  if (sending || view !== 'letter') return;
+  const fields = Object.fromEntries(new FormData(form));
+  for (const key of Object.keys(fields)) fields[key] = fields[key].trim();
+  if (fields._honey) return;
+  for (const key of ['name', 'email', 'message']) {
+    if (fields[key]) continue;
+    $('#form-error').textContent = 'Please enter your name, email and message.';
+    form.elements.namedItem(key).focus();
     return;
   }
+
+  sending = true;
+  $('#send').disabled = true;
+  $('#crumbs').inert = true;
   $('#form-error').textContent = '';
-  const id = ++sequence;
-  world?.inscribe(subject, body);
+  sequence++;
+  world?.inscribe(fields.subject || fields.name, fields.message);
   setView('writing');
-
-  speak('Mira · Guild receptionist', 'Let me put that down…');
-  $('#back').focus({ preventScroll: true });
-  if (!(await waitFor(id, 1200))) return;
-
-  speak('Mira · Guild receptionist', 'And a touch of sealing wax…');
-  if (!(await waitFor(id, 1960))) return;
-
-  setView('sealed');
-  speak(
-    'Mira · Guild receptionist',
-    'Got it! Your letter is sealed. Open your email app to send it to Kanghui.',
-    [
-      ['Edit letter', compose],
-      ['Back to the desk', talk],
-    ],
-  );
-  const mail = document.createElement('a');
-  mail.href = email + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-  mail.textContent = 'Open email app';
-  $('#choices').prepend(mail);
-  mail.focus({ preventScroll: true });
+  dialogue.focus({ preventScroll: true });
+  speak(mira, 'I’m sending your letter…');
+  const [result] = await Promise.all([deliver(form.action, fields), pause(1250)]);
+  if (result === 'accepted') {
+    form.reset();
+    // Start the sealing gesture only after a positive response.
+    world?.seal();
+    speak(mira, 'A touch of sealing wax…');
+    await pause(1850);
+    setView('sealed');
+    speak(mira, 'Your letter was accepted for delivery to Kanghui. Thank you!', [
+      ['Write another', () => compose()],
+      ['Back to reception', talk],
+    ]);
+    $('#choices button').focus({ preventScroll: true });
+  } else {
+    compose(notices[result]);
+  }
+  sending = false;
+  $('#send').disabled = false;
+  $('#crumbs').inert = false;
 });
-
 $('#previous').onclick = () => turn(-1);
 $('#next').onclick = () => turn(1);
 let touch;
@@ -426,10 +289,8 @@ document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-open]');
   if (!button) return;
   const key = button.dataset.open;
-  if (view === 'book') {
-    if (key === 'contact') visit('reception', 'contact');
-    else openBook(key);
-  } else visit(key);
+  if (button.classList.contains('spot')) visit(key);
+  else visit('reception', key);
 });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') goBack();
@@ -443,24 +304,28 @@ window.addEventListener('resize', () => {
   }
 });
 function route() {
+  if (sending) return;
   const key = location.hash.slice(1);
-  if (Object.hasOwn(titles, key)) visit('reception', key);
+  if (key === 'experience') visit('reception', 'about', 2);
+  else if (key === 'workshop') visit('reception', 'teaching');
+  else if (Object.hasOwn(topics, key)) visit('reception', key);
   else returnToHall();
 }
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=8');
+  const { createWorld } = await import('./world.js?v=9');
   world = await createWorld(stage, (key) => {
     if (key === 'take') $('#choices button')?.click();
     else if (view === 'talk') {
-      const action = [...$('#choices').children].find((button) => button.textContent === key);
-      action?.click();
-    } else visit(key);
+      if (station === 'reception') retrieve(key);
+      else openBook(key);
+    } else if (key === 'contact') visit('reception', key);
+    else visit(key);
   });
 } catch (error) {
   console.error(error);
   stage.classList.add('flat');
   $('#fallback').hidden = false;
 }
-route();
+if (view === 'hall') route();

@@ -6,23 +6,89 @@ const step = (x, a, b) => {
   return v * v * (3 - 2 * v);
 };
 const mix = (a, b, w) => a + (b - a) * w;
-// Second row: stay to the left of the brass armillary sphere.
-const shelf = { publications: 245, experience: 316, news: 285, projects: 266, workshop: 329, about: 300 };
-const names = {
-  publications: 'Publications',
-  experience: 'Experience',
-  news: 'News',
-  projects: 'Projects',
-  workshop: 'Workshop',
-  about: 'Profile',
-};
 const counter = 533;
 const home = 836;
-export const pickupSeconds = (key) => (key === 'contact' ? 2.65 : 4.12);
+// Times are registered to each drawn grip. Positions are in hall coordinates.
+// The roll is picked up at the counter, the notice on the far left and the
+// demonstration owl by the stand on the far right.
+const gestures = {
+  about: {
+    sheet: 'record',
+    times: [0, 0.17, 0.35, 0.6, 0.76, 0.94, 1.12, 1.32, 1.51],
+    target: 922,
+    motion: [0.15, 0.56, 0.76, 1.36],
+    focus: 4,
+    item: [210, 350, 225, 105],
+    end: 1.72,
+  },
+  projects: {
+    sheet: 'map',
+    times: [0, 0.38, 0.92, 1.18, 1.64, 1.91, 2.1, 2.28, 2.46],
+    target: 1060,
+    motion: [0.13, 0.9, 1.24, 2.12],
+    focus: 83,
+    item: [210, 304, 389, 193],
+    end: 2.71,
+  },
+  news: {
+    sheet: 'dispatch',
+    times: [0, 0.68, 1.28, 1.5, 1.82, 2.18, 2.65, 2.93, 3.16],
+    target: 290,
+    motion: [0.05, 1.36, 1.76, 3.02],
+    focus: -80,
+    item: [206, 326, 246, 162],
+    end: 3.34,
+  },
+  teaching: {
+    sheet: 'owl',
+    times: [0, 0.61, 1.24, 1.43, 1.88, 2.21, 2.68, 2.91, 3.09],
+    target: 1327,
+    motion: [0.05, 1.26, 1.62, 2.77],
+    focus: 82,
+    item: [213, 310, 248, 168],
+    end: 3.31,
+  },
+};
+export const pickupSeconds = (key) => gestures[key]?.end ?? (key === 'contact' ? 2.65 : 4.12);
+export function artwork(key) {
+  if (key === 'contact') return ['post', 'seal'];
+  if (key === 'publications') return ['pivot', 'reach', 'return', 'give'];
+  if (gestures[key]) return [gestures[key].sheet];
+  return [];
+}
+function deliverItem(a, topic, t) {
+  const { sheet, times, target, motion, focus, item, end } = gestures[topic];
+  const [depart, arrive, leave, settle] = motion;
+  const distance = step(a, depart, arrive) - step(a, leave, settle);
+  const lift = step(a, times[6], end);
+  const stride = Math.sin(distance * Math.PI * 5) * Math.sin(distance * Math.PI);
+  const duck = sheet === 'record' ? step(a, 0.16, 0.45) - step(a, 0.59, 0.97) : 0;
+  const x = mix(home, target, distance);
+  // The skyline recedes behind Mira as she walks, while the object
+  // grows with her approach. On the desk she can lean over the edge.
+  const q = 0.834 - (sheet === 'record' ? 0.012 : 0.085) * distance + 0.017 * lift;
+  const y = counter - 405 * q + 3 * stride + 20 * duck + 1.35 * Math.sin(t * 2.1);
+  const i = times.findLastIndex((time) => a >= time);
+  const handoff = cel(sheet, Math.max(0, i), x, y, q, {
+    away: distance,
+    focus: x + focus * distance,
+    present: lift,
+    roll: 0.015 * stride + 0.018 * distance * Math.sign(focus),
+    mirror: sheet === 'dispatch' && i > 0 && i < 5,
+    taken: a >= times[sheet === 'dispatch' ? 3 : 2],
+  });
+  const [cx, cy, w, h] = item;
+  if (i >= 7) handoff.book = { x: x + (cx - handoff.pin) * q, y: y + cy * q, r: w * q, height: h * q };
+  return handoff;
+}
 
 // Registration points measured at the collar beneath the hair, not
 // silhouette bounds (which would recenter the whole body on a raised arm).
 const pins = {
+  map: [221, 217, 222, 222, 215, 217, 220, 220, 223],
+  dispatch: [218, 204, 185, 214, 218, 220, 227, 221, 210],
+  record: [221, 218, 225, 227, 221, 228, 232, 224, 232],
+  owl: [200, 185, 167, 193, 191, 208, 218, 213, 207],
   wave: [216, 216, 216, 216, 216, 216, 216, 216, 216],
   pivot: [224, 211, 203, 221, 220, 208, 218, 206, 195],
   reach: [233, 238, 239, 243, 248, 255, 259, 256, 251],
@@ -122,10 +188,10 @@ function cel(sheet, i, x, y, q, extra = {}) {
   return { sheet, i, x, y, q, cell, pin: pins[sheet][i], away: 0, focus: x, roll: 0, ...extra };
 }
 
-function bookRun(a, topic, t) {
+function bookRun(a, t) {
   const [, sheet, pose] = keyAt(walk, a);
   const i = sheet === 'give' && a > 7 && (a - 7) % 5.8 < 0.18 ? 2 : pose;
-  const sx = shelf[topic];
+  const sx = 245;
   const travel = step(a, 0.2, 1.36) - step(a, 2.42, 3.61);
   const searching = step(a, 1.32, 1.79) - step(a, 1.96, 2.32);
   const bob = Math.sin(travel * Math.PI * 6) * Math.sin(travel * Math.PI);
@@ -148,7 +214,7 @@ function bookRun(a, topic, t) {
     focus: x - travel * 49,
     roll: 0.018 * bob - 0.028 * searching + 0.01 * turn,
     spine: { x: sx, y: 292, light: step(a, 1.05, 1.68) - step(a, 1.94, 2.39), lifted: a >= 1.92 },
-    label: names[topic],
+    label: 'Publications',
     reveal: step(a, 3.44, 3.93),
     present: lean,
   });
@@ -180,9 +246,13 @@ function mailRun(a, t) {
 export function performanceAt(mode, topic, age, t, lookX, waveTime, reduced) {
   if (mode === 'fetch' || mode === 'offer') {
     const a = mode === 'offer' ? pickupSeconds(topic) + age : age;
-    return topic === 'contact' ? mailRun(a, t) : bookRun(a, topic, t);
+    if (topic === 'contact') return mailRun(a, t);
+    if (topic === 'publications') return bookRun(a, t);
+    return deliverItem(a, topic, t);
   }
-  if (mode === 'writing' || mode === 'sealed') {
+  if (mode === 'writing' || mode === 'sealed' || mode === 'sealing') {
+    if (mode === 'writing' && age > 1.37) age = 0.55 + ((age - 0.55) % 0.82);
+    if (mode === 'sealing') age += 1.4;
     const i = mode === 'sealed' ? 8 : keyAt(writing, age)[1];
     const lift = step(age, 2.45, 2.97);
     const stamp = step(age, 1.92, 2.02) - step(age, 2.04, 2.2);
@@ -269,6 +339,26 @@ function ink(c, p, letter) {
   c.restore();
 }
 
+// Typeset directly on the blank face of the teal credential.
+function card(c, i) {
+  const [x, y, scale] = [
+    [219, 304, 0.66],
+    [210, 335, 0.79],
+    [211, 350, 1],
+  ][i - 6];
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  c.textAlign = 'center';
+  c.fillStyle = '#ffe8b4';
+  c.font = 'bold 25px Georgia,serif';
+  c.fillText('Kanghui Du', 0, -1, 130);
+  c.fillStyle = '#e5d4a3';
+  c.font = '13px Georgia,serif';
+  c.fillText('Kyoto University', 0, 19, 121);
+  c.restore();
+}
+
 export function drawActor(c, art, p, blink, letter = []) {
   if (p.spine) showShelf(c, art, p.spine);
   const { x, y, q, cell, pin, sheet, i } = p;
@@ -281,16 +371,17 @@ export function drawActor(c, art, p, blink, letter = []) {
   // overlap the polished top only on the poses which rest on it.
   const touching = sheet === 'wave' || (sheet === 'seal' && i < 7) || (sheet === 'pivot' && i < 4);
   c.rect(0, 0, 1672, touching ? 560 : counter + 1);
+  if (sheet === 'map' && i === 2) c.rect(x - 7, counter, 170, 16);
   c.clip();
   c.translate(x, y + q * cell);
   c.rotate(p.roll);
-  c.scale(q, q);
+  c.scale(p.mirror ? -q : q, q);
   c.translate(-pin, -cell);
   if (sheet === 'wave' && i > 0) {
     // Trace the resting fingertips where they cross the bottom of the waistcoat.
     c.clip(new Path2D('M0 0 H418 V418 H174 L180 404 L203 386 H108 V418 H0 Z'));
   }
-  const inset = sheet === 'post' && i === 2 ? 19 : 1;
+  const inset = sheet === 'post' && i === 2 ? 19 : sheet === 'map' && i === 2 ? 10 : 1;
   c.drawImage(art[sheet], sx + inset, sy, cell - inset - 1, cell - 1, inset, 0, cell - inset - 1, cell - 1);
   if (sheet === 'wave') {
     c.save();
@@ -300,6 +391,7 @@ export function drawActor(c, art, p, blink, letter = []) {
     blink(c, p.t);
     c.restore();
   }
+  if (sheet === 'record' && i >= 6) card(c, i);
   if (sheet === 'give' || (sheet === 'return' && i >= 6)) title(c, p);
   if (sheet === 'seal' && i < 3) ink(c, p, letter);
   c.restore();

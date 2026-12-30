@@ -1,0 +1,305 @@
+/* Desk stationery. Keep the text, paper stock and bindings local to the reader. */
+#book[data-topic='about'] {
+  --leather: #174840;
+  --accent: #175748;
+  --sheet: #fff9e8;
+}
+#book[data-topic='publications'] {
+  --leather: #652425;
+  --accent: #782e24;
+  --sheet: #fff6db;
+}
+#book[data-topic='projects'] {
+  --leather: #957141;
+  --accent: #734220;
+  --sheet: #f8e7bc;
+  border-width: 3px;
+  border-radius: 3px;
+}
+#book[data-topic='teaching'] {
+  --leather: #305348;
+  --accent: #225447;
+  --sheet: #fffbed;
+}
+#book[data-topic='news'] {
+  --leather: #263e4c;
+  --accent: #244459;
+  --sheet: #fff7e1;
+  border-width: 4px;
+}
+#book .page {
+  --rule: #a278445c;
+  --gutter: clamp(20px, 2.45vw, 42px);
+  font-size: clamp(16px, min(1.27vw, 2.2dvh), 19px);
+  line-height: 1.43;
+  padding: clamp(17px, 2.8dvh, 38px) var(--gutter);
+  background:
+    linear-gradient(100deg, #b082340b, transparent 44%, #62220008),
+    radial-gradient(ellipse at center, var(--sheet) 28%, transparent 125%), #e3c899;
+}
+#book .folio-label {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  color: var(--accent);
+  font:
+    650 12px/1.3 system-ui,
+    sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 1.05em;
+}
+#book .folio-label::before {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  flex-shrink: 0;
+  transform: rotate(45deg);
+  border: 1px solid currentColor;
+  box-shadow: inset 0 0 0 2px #fdf1d1;
+  background: currentColor;
+}
+#book .folio-label::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--rule);
+}
+#book .page :is(h2, h3) {
+  text-wrap: balance;
+  color: #41251c;
+}
+#book .page h3 {
+  color: var(--accent);
+  font-size: 1.25em;
+}
+#book .page a {
+  color: #125649;
+  text-decoration-color: #12564991;
+  text-decoration-thickness: 1px;
+}
+#book .page a:hover {
+  text-decoration-thickness: 2px;
+  color: #803521;
+}
+#book .study {
+  margin-bottom: clamp(10px, 2dvh, 25px);
+}
+#book .study div {
+  /* Preserve the atlas cell's aspect ratio on short screens. */
+  width: min(100%, 46dvh);
+  margin-inline: auto;
+}
+#book .author {
+  margin: 0 0 1em;
+  padding-bottom: 1em;
+  gap: 5%;
+}
+#book .author .portrait {
+  width: 32%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: 73% 28%;
+}
+#book .author h2 {
+  margin-bottom: 0.21em;
+  color: var(--accent);
+}
+#book .author p {
+  margin: 0.38em 0 0;
+}
+#book .contact-grid {
+  margin-bottom: 0.35em;
+  gap: 0.22em 1.2em;
+  display: flex;
+  flex-wrap: wrap;
+}
+#book .contact-grid a:first-child {
+  flex-basis: 100%;
+}
+#book .page [data-open='contact'] {
+  background-color: var(--accent);
+}
+#book .record {
+  margin: 0 0 1em;
+  padding-bottom: 0.8em;
+  border-bottom: 1px solid var(--rule);
+}
+#book .record dt {
+  font-weight: bold;
+}
+#book .record dd {
+  margin: 0 0 0.6em;
+}
+#book .record dd:last-child {
+  margin-bottom: 0;
+}
+#book .record:last-child {
+  border: 0;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+#book .courses {
+  padding: 0 0 0 2em;
+  list-style: decimal-leading-zero;
+}
+#book .courses li {
+  border-bottom: 1px solid var(--rule);
+  padding: 0.55em 0 0.55em 0.35em;
+}
+#book .courses li::marker {
+  font-style: italic;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+#book .news-item time {
+  color: var(--accent);
+  font-size: 0.75em;
+  font-weight: bold;
+  letter-spacing: 0.09em;
+}
+#book .news-item + .news-item {
+  padding-top: 0.6em;
+  border-top: 1px solid var(--rule);
+}
+#book .citation {
+  color: #634531;
+  font-size: max(13px, 0.83em);
+}
+#book .paper-link {
+  font-size: 0.95em;
+}
+#book .sources {
+  display: flex;
+  gap: 0.4em 1.3em;
+  flex-wrap: wrap;
+  padding-top: 0.5em;
+}
+#book .sources a::after,
+#book .paper-link::after {
+  content: ' ↗';
+  display: inline-block;
+  margin-left: 0.2em;
+  font-size: 0.9em;
+}
+#book .funding {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding-block: 0.9em;
+  border-block: 1px solid var(--rule);
+}
+#book .funding strong {
+  white-space: nowrap;
+  color: var(--accent);
+  font-size: clamp(20px, 1.65vw, 27px);
+}
+#book .funding small {
+  font:
+    13px/1.35 system-ui,
+    sans-serif;
+  margin: 0;
+}
+
+/* The two facing leaves meet at the dotted route across the fold. */
+#book[data-topic='projects'] .page {
+  border-radius: 1px;
+  background:
+    linear-gradient(90deg, #9b662514 1px, transparent 1px) 50% 0 / 34px 34px,
+    linear-gradient(0deg, #9b662514 1px, transparent 1px) 50% 0 / 34px 34px,
+    radial-gradient(ellipse, #fff4d7, var(--sheet) 73%, #dfbc83);
+}
+#book .atlas {
+  position: relative;
+  margin: 0 calc(-1 * var(--gutter)) 1.1em;
+}
+#book .atlas svg {
+  display: block;
+  width: 100%;
+  color: #954a2e;
+  stroke: #8f693e;
+}
+#book .atlas .land {
+  fill: #7d9c8038;
+}
+#book .atlas .bank {
+  stroke: #6b8568;
+}
+#book .atlas .route {
+  stroke: #a14a2e;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+#book .atlas .waypoint {
+  fill: #96361d;
+  stroke: #fff1c9;
+  stroke-width: 2;
+}
+#book .atlas .study {
+  position: absolute;
+  width: 40%;
+  inset: 6% auto 6% 7%;
+  margin: 0;
+  overflow: hidden;
+  border: 3px double #946938;
+  background: var(--sheet);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #ffd,
+    0 0 0 4px #936735;
+}
+#book .atlas .study div {
+  position: absolute;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 2.28;
+  left: 50%;
+  transform: translateX(-50%);
+  border: none;
+  outline: none;
+}
+#book .atlas.east svg {
+  transform: scaleX(-1);
+}
+#book .atlas.east .study {
+  left: auto;
+  right: 7%;
+}
+@media (min-width: 761px) and (max-height: 830px) {
+  #book .author .portrait {
+    width: min(32%, 16dvh);
+  }
+  #book[data-topic='news'] .study,
+  #book[data-topic='about'] .page:has(.record) .study {
+    overflow: hidden;
+    position: relative;
+    height: 13dvh;
+    box-shadow: 0 1px 4px #3b1a0e55;
+    border: 3px solid #fff1d6;
+  }
+  #book[data-topic='news'] .study div,
+  #book[data-topic='about'] .page:has(.record) .study div {
+    width: 100%;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    outline: none;
+  }
+  #book .record,
+  #book .news-item {
+    line-height: 1.29;
+  }
+}
+@media (max-width: 760px) {
+  #book .author {
+    font-size: 0.95em;
+  }
+  #book .author h2 {
+    font-size: clamp(22px, 7vw, 35px);
+  }
+  #book .funding {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.2em;
+  }
+}
