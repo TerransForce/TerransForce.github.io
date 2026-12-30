@@ -294,8 +294,7 @@
     13px/1.4 system-ui,
     sans-serif;
 }
-#voice-panel button,
-#voice-language {
+#voice-panel button {
   font: inherit;
   color: #ffe6b4;
   background: #15282b;
@@ -304,7 +303,7 @@
   border-radius: 1.45em;
   min-height: 34px;
 }
-#voice-panel button:hover,
+#voice-panel button:enabled:hover,
 #voice-panel [aria-pressed='true'] {
   color: #1b211f;
   background: #f1d59d;
@@ -315,13 +314,57 @@
   align-items: center;
 }
 #voice-language {
-  padding-inline: 0.56em;
+  display: flex;
+  min-inline-size: 0;
+  margin: 0;
+  border: 1px solid #b69a6399;
+  border-radius: 2em;
+  background: #0b181ddd;
+  padding: 2px;
 }
-#voice-language:disabled {
-  opacity: 0.72;
+#voice-language label {
+  position: relative;
+}
+#voice-language input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+#voice-language span {
+  display: grid;
+  place-items: center;
+  border-radius: 2em;
+  min-height: 30px;
+  padding: 0 0.95em;
+  color: #ffebce;
+  white-space: nowrap;
+}
+#voice-language input:enabled:not(:checked):hover + span {
+  background: #294245;
+}
+#voice-language input:checked + span {
+  font-weight: 600;
+  background: var(--chat-gold);
+  color: #162625;
+  text-shadow: none;
+}
+#voice-language input:focus-visible + span {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+#voice-language input:disabled {
+  cursor: default;
+}
+#voice-language input:disabled:not(:checked) + span {
+  opacity: 0.6;
 }
 #voice-state {
   color: #c2d9d2;
+  flex: 1 1 150px;
 }
 #voice-panel:has([aria-pressed='true']) #voice-state {
   color: #c7f0db;
@@ -335,8 +378,8 @@
   #voice-panel button {
     padding-inline: 0.65em;
   }
-  #voice-language {
-    width: 7em;
+  #voice-language span {
+    padding: 0 0.7em;
   }
   #voice-state {
     flex: 1 1 105px;

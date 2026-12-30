@@ -390,9 +390,9 @@ const stories = {
   ],
   languages: [
     null,
-    'Yes! I speak English, Japanese and Chinese. You can switch languages with your next question.',
-    '可以呀！中文、日语、英语都行。想换语言的话，下一句直接换就好。',
-    'はい！日本語、中国語、英語でお話しできます。次の質問から、好きな言葉で話しかけてくださいね。',
+    'Yes! I speak English, Japanese and Chinese. To switch, choose a language before your next question.',
+    '可以呀！我会说中文、日语和英语。想换语言，等我说完，选一下你想用的语言就好。',
+    'はい、日本語、中国語、英語でお話しできます。言葉を変えたいときは、次の質問の前に選んでくださいね。',
   ],
 };
 
@@ -619,6 +619,9 @@ export function browse(question, topics = [], language) {
       ][lang],
     };
   if (miaLanguages.some((pattern) => pattern.test(clean))) return story('languages', lang);
+  // Japanese speech recognition can spell a standalone greeting as 今日は.
+  if (lang === 2 && /^(?:今日は|こんにちわ|コンニチ[ワハ])[、, !?。]*(?:(?:ミア|みあ)(?:さん)?)?[ !?。]*$/.test(clean))
+    return entryReply(records[0], lang);
   const requestedTalk = more.test(clean);
   if (requestedTalk) {
     const follow = smallTalk(clean, lang, topics[0]);

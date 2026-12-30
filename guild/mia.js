@@ -1,5 +1,6 @@
-import { browse } from './archive.js?v=7';
-import { makeVoice } from './voice.js?v=4';
+import { browse } from './archive.js?v=8';
+import { makeVoice } from './voice.js?v=5';
+import { connectGreeting } from './welcome.js?v=1';
 
 const names = new Map([
   ['about', 'Profile'],
@@ -33,7 +34,8 @@ export function connectMia(open, react) {
   const greeting = document.getElementById('voice-greeting');
   field.placeholder = 'Ask about Kanghui or say hello…';
   const track = document.getElementById('score');
-  let voice, item;
+  let item;
+  const { show: greet, stop: stopVoice } = connectGreeting(track, react, () => voiceChat?.stop());
   let topics = [];
   let pending;
   const visible = () => !box.hidden;
@@ -44,41 +46,6 @@ export function connectMia(open, react) {
     track,
     stopGreeting: stopVoice,
   });
-  function stopVoice() {
-    if (!voice) return;
-    voice.sound.pause();
-    track.volume = voice.volume;
-    voice = null;
-    greeting.setAttribute('aria-pressed', 'false');
-    greeting.textContent = 'Replay greeting';
-    react('idle');
-  }
-  greeting.onclick = () => {
-    if (pending) return;
-    if (voice) return stopVoice();
-    voiceChat?.stop();
-    const sound = new Audio('mia-welcome.mp3');
-    voice = { sound, volume: track.volume };
-    track.volume *= 0.18;
-    greeting.setAttribute('aria-pressed', 'true');
-    greeting.textContent = 'Stop greeting';
-    sound.onplaying = () => {
-      if (voice?.sound === sound) react('greeting', sound);
-    };
-    sound.onended = () => {
-      if (voice?.sound === sound) stopVoice();
-    };
-    sound.play().catch(() => {
-      if (voice?.sound !== sound) return;
-      stopVoice();
-      greeting.textContent = 'Retry greeting';
-    });
-  };
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopVoice();
-  });
-  window.addEventListener('pagehide', stopVoice);
-  document.addEventListener('mediaopen', stopVoice);
   function setBusy(value) {
     send.disabled = greeting.disabled = value;
     voiceChat?.busy(value);
@@ -267,6 +234,7 @@ export function connectMia(open, react) {
   }
   return {
     display,
+    greet,
     visible,
     take: () => {
       if (item) open(item.section, item.page);

@@ -2,7 +2,7 @@ import { openMedia } from './media.js?v=2';
 import { chapters } from './chapters.js?v=13';
 import { deliver, notices } from './letter.js?v=9';
 import './sound.js?v=9';
-import { connectMia } from './mia.js?v=8';
+import { connectMia } from './mia.js?v=9';
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const hall = $('#hall');
@@ -39,10 +39,7 @@ const topics = {
 };
 const mia = 'Mia · Kanghui’s guide';
 const stations = {
-  reception: [
-    'Reception',
-    'Hi! Welcome to Kanghui Du’s homepage. I’m Mia. Would you like to hear his story, explore his work, or send him a letter?',
-  ],
+  reception: ['Reception'],
   news: ['Noticeboard', 'Conferences, session chairing and academic service.'],
   publications: ['Archives', 'Three chapters, each with a published paper, original figures and a PDF link.'],
   teaching: ['Clockwork owl', 'Kanghui has assisted with five courses at Kyoto University.'],
@@ -91,7 +88,11 @@ function setView(next, topic, replay = false) {
 
 function speak(who, text, choices = []) {
   $('#speaker').textContent = who;
-  $('#speech').textContent = text;
+  if (chat.visible()) chat.greet();
+  else {
+    $('#speech').lang = 'en';
+    $('#speech').textContent = text;
+  }
   const options = $('#choices');
   options.replaceChildren();
   for (const [name, action] of choices) {

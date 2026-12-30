@@ -1,4 +1,4 @@
-import { voiceLines } from './archive.js?v=7';
+import { voiceLines } from './archive.js?v=8';
 
 const languages = ['zh', 'ja', 'en'];
 
@@ -23,7 +23,7 @@ export function unpack(bytes, lang) {
   };
 }
 export function makeDevice(progress) {
-  const worker = new Worker(new URL('./recognize.js?v=2', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./recognize.js?v=3', import.meta.url), { type: 'module' });
   const download = new AbortController();
   const voices = new Map();
   let pending, closed = false;
@@ -50,7 +50,7 @@ export function makeDevice(progress) {
     });
   }
   async function loadVoice(language) {
-    const response = await fetch(new URL('./replies/' + language + '.bin?v=2', import.meta.url), {
+    const response = await fetch(new URL('./replies/' + language + '.bin?v=3', import.meta.url), {
       credentials: 'omit',
       mode: 'same-origin',
       signal: download.signal,
