@@ -1,20 +1,79 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Explore Kanghui Du’s research guild. Human–robot interaction, real-world robotics, publications and research projects at Kyoto University."><meta name="theme-color" content="#161d1b"><title>Kanghui Du · The Research Guild</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="guild.css"><script src="guild.js" defer></script></head>
-<body><a class="skip" href="#places">Skip to research navigation</a>
-<div class="world" id="world"><div class="scenery" role="img" aria-label="A medieval research guild with scroll archives, a map table and a brass automaton workshop"></div><div class="shade"></div><div class="motes" aria-hidden="true"></div></div>
-<header class="masthead"><a href="#" class="identity" aria-label="Kanghui Du, guild home"><span class="sigil" aria-hidden="true">✧</span><span>KANGHUI DU<small>HUMAN–ROBOT INTERACTION</small></span></a><nav aria-label="Quick access"><button data-open="about">About</button><button data-open="publications">Publications</button><button data-open="contact" class="contact-button">Get in touch <span aria-hidden="true">✦</span></button></nav></header>
-<main><div class="introduction"><div class="eyebrow"><span></span> KYOTO UNIVERSITY · RESEARCHER’S GUILD</div><h1>Where humans<br>meet <em>machines.</em></h1><p>A curious mind. A world of shared possibilities.<br>Welcome to my little corner of discovery.</p></div>
-<div class="room-caption"><span>THE GUILD HALL</span><p>Explore the room. Every object has a story.</p></div>
-<div class="places" id="places" aria-label="Explore the guild">
-<button class="hotspot noticeboard" data-open="news"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The noticeboard<small>NEWS & ACTIVITIES</small></span></button>
-<button class="hotspot archive" data-open="publications"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The archives<small>PAPERS & DOWNLOADS</small></span></button>
-<button class="hotspot map" data-open="projects"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The expedition table<small>RESEARCH PROJECTS</small></span></button>
-<button class="hotspot lectern" data-open="about"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The guild scholar<small>ABOUT KANGHUI</small></span></button>
-<button class="hotspot workshop" data-open="workshop"><span class="marker" aria-hidden="true">✧</span><span class="place-label">The workshop<small>ROBOTS & IDEAS</small></span></button></div>
-<div class="welcome"><span class="welcome-symbol" aria-hidden="true">⚙</span><div><span>HUMAN INTELLIGENCE. ROBOT CURIOSITY.</span><p>Building more thoughtful interactions in the real world.</p></div></div>
-<nav class="dock" aria-label="Research navigation"><button data-open="about"><span aria-hidden="true">♙</span>Scholar</button><button data-open="news"><span aria-hidden="true">☷</span>Dispatches</button><button data-open="publications"><span aria-hidden="true">▤</span>Archives</button><button data-open="projects"><span aria-hidden="true">◇</span>Expeditions</button><button data-open="workshop"><span aria-hidden="true">⚙</span>Workshop</button></nav>
-</main><footer><span>AN INTERACTIVE RESEARCH JOURNAL</span><a href="../index.html">Classic homepage</a><span>© Kanghui Du</span></footer>
-<dialog id="journal" aria-labelledby="journal-title"><div class="journal-bar"><span id="journal-title">THE GUILD JOURNAL</span><button id="close-journal" aria-label="Close journal">✕</button></div><nav class="journal-nav" aria-label="Journal sections"><button data-open="about">About</button><button data-open="news">News</button><button data-open="publications">Papers</button><button data-open="projects">Projects</button><button data-open="workshop">Workshop</button><button data-open="contact">Contact</button></nav><div id="journal-content" class="journal-content"></div></dialog>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kanghui Du · The Adventurers’ Guild</title>
+  <meta name="description" content="Visit Kanghui Du's research guild at Kyoto University. Explore human–robot interaction, publications, projects and teaching.">
+  <link rel="preload" href="hall.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="letters.webp" as="image" fetchpriority="low">
+  <link rel="stylesheet" href="guild.css?v=2">
+  <script defer src="guild.js?v=2"></script>
+</head>
+<body>
+<main id="stage" data-view="hall">
+  <div id="pan">
+    <div id="camera">
+      <div id="hall">
+        <img src="hall.webp" alt="A guild hall at dusk. A receptionist waits behind the counter between the library and a clockwork owl." draggable="false">
+        <button data-open="news" class="spot board"><span>Noticeboard</span></button>
+        <button data-open="publications" class="spot shelves"><span>Publications</span></button>
+        <button data-open="reception" class="spot clerk"><span>Talk to Mira</span></button>
+        <button data-open="contact" class="spot quill"><span>Write a letter</span></button>
+        <button data-open="workshop" class="spot owl"><span>Workshop</span></button>
+        <button data-open="projects" class="spot map"><span>Projects</span></button>
+      </div>
+    </div>
+  </div>
+  <div id="closeup" aria-hidden="true"></div>
+  <div id="surface" aria-hidden="true"></div>
+  <header id="header">
+    <div><strong>Kanghui Du</strong><small>Human–Robot Interaction · Kyoto University</small></div>
+    <nav><a href="../index.html">Academic homepage</a><button data-open="contact">Write a letter</button></nav>
+  </header>
+  <div id="foot">
+    <h1>The Adventurers’ Guild</h1>
+    <p><span id="pan-hint">Swipe to look around · </span>Choose a place to visit</p>
+    <nav aria-label="Guild destinations">
+      <button data-open="news">News</button><button data-open="publications">Papers</button>
+      <button data-open="reception">Reception</button><button data-open="workshop">Workshop</button>
+      <button data-open="projects">Projects</button>
+    </nav>
+  </div>
+  <nav id="crumbs" aria-label="Return">
+    <button id="back" hidden>Guild hall</button>
+    <button id="home" aria-label="Return directly to the guild hall">Guild hall</button>
+  </nav>
+  <section id="dialogue" hidden>
+    <div aria-live="polite"><strong id="speaker"></strong><p id="speech"></p></div>
+    <div id="choices"></div>
+  </section>
+  <section id="reader" hidden aria-label="Reading desk">
+    <div id="book">
+      <div class="page" id="left" tabindex="0"></div>
+      <div class="page" id="right" tabindex="0"></div>
+      <div id="leaf" aria-hidden="true" inert hidden></div>
+      <div id="cover" aria-hidden="true"><span>✧</span><b id="cover-title"></b></div>
+    </div>
+    <nav aria-label="Book controls">
+      <button id="previous">Previous</button>
+      <span aria-live="polite"><span id="volume"></span> · <span id="folio"></span></span>
+      <button id="next">Next page</button>
+    </nav>
+  </section>
+  <section id="letter" hidden>
+    <form id="message">
+      <h2>A letter to Kanghui</h2>
+      <a href="mailto:du.kanghui.2n@kyoto-u.ac.jp">du.kanghui.2n@kyoto-u.ac.jp</a>
+      <label>Subject<input id="subject" maxlength="120" required></label>
+      <label>Message<textarea id="body" rows="6" maxlength="1500" required></textarea></label>
+      <small>Seal your letter here, then send it from your email app.</small>
+      <span id="form-error" role="alert"></span>
+      <button type="submit">Seal letter</button>
+    </form>
+  </section>
+  <noscript><a href="../index.html">Visit Kanghui’s academic homepage</a></noscript>
+</main>
 <template id="content-about">
           <h1>Kanghui Du</h1>
           <p class="lede">
@@ -159,4 +218,4 @@
             <a href="https://scholar.google.com/citations?user=IefMhxsAAAAJ&hl=en" target="_blank" rel="noreferrer">Google Scholar Profile</a>
           </div>
         </div>
-      </template><noscript><div class="noscript">Explore all research and publications on the <a href="../index.html">classic homepage</a>.</div></noscript></body></html>
+      </template></body></html>
