@@ -1,6 +1,6 @@
-import { askVisitor, describeConnection } from './visitor.js?v=1';
-import { makeVoice } from './voice.js?v=10';
-import { connectGreeting } from './welcome.js?v=6';
+import { askVisitor, describeConnection, resetConversation, showFailure } from './visitor.js?v=2';
+import { makeVoice } from './voice.js?v=11';
+import { connectGreeting } from './welcome.js?v=7';
 
 const names = new Map([
   ['about', 'Profile'],
@@ -82,6 +82,7 @@ export function connectMia(open, react) {
     log.replaceChildren();
     field.value = '';
     topics = [];
+    resetConversation();
     layout();
     field.focus({ preventScroll: true });
   }
@@ -136,7 +137,7 @@ export function connectMia(open, react) {
   function showReply(turn, data, spoken) {
     row(turn, 'Mia', data.answer);
     const topic = data.context
-      ? [data.sources[0].id, data.context]
+      ? [data.sources[0]?.id || 'chat', data.context]
       : data.story
         ? [data.story]
         : data.media?.topic
@@ -219,7 +220,12 @@ export function connectMia(open, react) {
       if (request !== pending) return;
       wait.remove();
       showReply(turn, data, spoken);
-      return spoken ? { answer: data.answer, audio: data.audio } : data.answer;
+      return spoken ? { context: data.context } : data.answer;
+    } catch (error) {
+      if (request !== pending || request.signal.aborted) return;
+      wait.remove();
+      showFailure(turn, field, question, spoken, error);
+      react('idle');
     } finally {
       if (request === pending) {
         pending = null;
@@ -233,6 +239,7 @@ export function connectMia(open, react) {
     log.replaceChildren();
     field.value = '';
     topics = [];
+    resetConversation();
     item = null;
     layout();
   });

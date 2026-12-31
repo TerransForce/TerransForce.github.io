@@ -1,8 +1,3 @@
-import { browse } from './archive.js?v=12';
-
-// Loudness of the three fixed greetings in 1/15 s bins, one hex digit
-// per bin. Keeps mouth timing local to each recording, with no mic,
-// AudioContext or second download just to play the welcome.
 const greetings = {
   en: {
     text: 'Hi! Welcome to Kanghui Du’s homepage. I’m Mia. Would you like to hear his story, explore his work, or send him a letter?',
@@ -11,13 +6,13 @@ const greetings = {
     buttons: ['Play greeting', 'Stop greeting', 'Replay greeting', 'Retry greeting'],
   },
   zh: {
-    text: browse('你好', [], 'zh').answer,
+    text: "欢迎来到杜康晖的个人主页！我是米娅。你可以问我他在哪里读书、看他的研究视频，或者给他写封信。",
     file: 'mia-welcome-zh.mp3',
     levels: '000007fbacfd9dff64829c4d6c4fd983658f800001a547997dfd6000000000575ca9dfcdee4158c9bdd9b36734aca10000296aa8976e847239961000ac5a53663616655a51',
     buttons: ['播放问候', '停止播放', '再听一次', '重新播放'],
   },
   ja: {
-    text: browse('こんにちは', [], 'ja').answer,
+    text: "Kanghui Du のホームページへようこそ。ご案内役のミアです。経歴や研究の動画をご紹介できます。ご本人にお手紙も書けますよ。",
     file: 'mia-welcome-ja.mp3',
     levels: '08ca627ff80598af8afa738fa16ce9fb1f76f92005fff5bf8d686747ce5a72210001cfef15afff90595188dbff9dfddb4e1eb615af5210006f9fb6656ad3caf88b83445a528cfdb2',
     buttons: ['挨拶を聞く', '停止', 'もう一度聞く', '再試行'],

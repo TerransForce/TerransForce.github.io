@@ -1,4 +1,5 @@
-import { makeDevice } from './device.js?v=7';
+import { speech } from './visitor.js?v=2';
+import { makeDevice } from './device.js?v=8';
 const rate = 16000;
 const sampleCount = 512;
 function rms(samples) {
@@ -46,31 +47,83 @@ export function utterance() {
   };
 }
 
-// Play one approved recording and synchronize Mia's mouth with its volume.
-function play(ctx, audio, begin, ended) {
-  const source = ctx.createBufferSource();
-  const samples = audio.getChannelData(0);
-  const start = ctx.currentTime;
-  const block = Math.round(audio.sampleRate / 15);
-  source.buffer = audio;
-  source.connect(ctx.destination);
-  source.onended = ended;
-  source.start(start);
-  begin({
-    duration: audio.duration,
+async function playReply(response, ctx, playback, begin, ended) {
+  if (
+    response.headers.get('X-Mia-Voice') !== '2' ||
+    response.headers.get('X-Mia-Audio') !== 'pcm16-24000-mono'
+  ) {
+    throw new Error('Local voice unavailable');
+  }
+  const reader = response.body.getReader();
+  const pending = new Set();
+  const sampleRate = 24000;
+  let carry,
+    started = false,
+    complete = false,
+    next = 0;
+  const check = () => {
+    if (complete && !pending.size && !playback.stopped) ended();
+  };
+  playback.stop = () => {
+    playback.stopped = true;
+    reader.cancel().catch(() => {});
+    for (const part of pending) {
+      part.onended = null;
+      part.stop();
+    }
+    pending.clear();
+  };
+  const cue = {
     level() {
-      const pos = Math.floor((ctx.currentTime - start) * audio.sampleRate);
-      if (pos < 0 || pos >= samples.length) return 0;
-      return rms(samples.subarray(pos, pos + block));
-    },
-  });
-  return {
-    stop() {
-      source.onended = null;
-      source.stop();
-      source.disconnect();
+      const now = ctx.currentTime;
+      for (const part of pending) {
+        const pos = now - part.when;
+        if (pos < 0) break;
+        const samples = part.buffer.getChannelData(0);
+        const i = Math.floor(pos * 12) * (sampleRate / 12);
+        if (i < samples.length) return rms(samples.subarray(i, i + sampleRate / 12));
+      }
+      return 0;
     },
   };
+  while (!playback.stopped) {
+    const { value, done } = await reader.read();
+    if (playback.stopped) return;
+    if (done) break;
+    let bytes = value;
+    if (carry !== undefined) {
+      bytes = new Uint8Array(value.length + 1);
+      bytes[0] = carry;
+      bytes.set(value, 1);
+      carry = undefined;
+    }
+    if (bytes.length % 2) carry = bytes.at(-1);
+    const frames = Math.floor(bytes.length / 2);
+    if (!frames) continue;
+    const block = ctx.createBuffer(1, frames, sampleRate);
+    const samples = block.getChannelData(0);
+    const data = new DataView(bytes.buffer, bytes.byteOffset);
+    for (let i = 0; i < frames; i++) samples[i] = data.getInt16(i * 2, true) / 32768;
+    const part = ctx.createBufferSource();
+    part.buffer = block;
+    part.connect(ctx.destination);
+    part.when = Math.max(next, ctx.currentTime + (started ? 0.015 : 0.18));
+    part.onended = () => {
+      pending.delete(part);
+      check();
+    };
+    pending.add(part);
+    part.start(part.when);
+    next = part.when + frames / sampleRate;
+    if (!started) {
+      started = true;
+      begin(cue);
+    }
+  }
+  if (playback.stopped) return;
+  if (!started || carry !== undefined) throw new Error('Incomplete audio');
+  complete = true;
+  check();
 }
 
 export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
@@ -95,7 +148,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     zh: [
       '语音对话',
       '结束对话',
-      '本机识别 · 首次约 101 MB',
+      '本机识别 · 首次约 92 MB',
       '加载语音…',
       '请允许使用麦克风',
       '请用中文说话，说完稍停',
@@ -115,7 +168,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     en: [
       'Voice chat',
       'End chat',
-      'Speech recognition · 101 MB on first use',
+      'Speech recognition · 92 MB on first use',
       'Loading voice…',
       'Please allow microphone access',
       'Speak in English, then pause',
@@ -135,7 +188,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     ja: [
       '音声で話す',
       '終了',
-      '端末内で音声認識 · 初回約101 MB',
+      '端末内で音声認識 · 初回約92 MB',
       '音声を準備中…',
       'マイクを許可してください',
       '日本語で話しかけてください',
@@ -186,6 +239,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     if (!s) return;
     session = null;
     clearTimeout(s.timer);
+    s.request?.abort();
     s.device?.close();
     s.mic?.getTracks().forEach((t) => t.stop());
     s.input?.disconnect();
@@ -233,17 +287,18 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
       const { text } = await s.device.hear(pcm, spoken);
       if (session !== s) return;
       if (!text) return listen(s, labels[9]);
-      update({ zh: '米娅正在查资料…', en: 'Mia is looking that up…', ja: 'ミアが調べています…' }[spoken]);
+      update({ zh: '米娅正在想…', en: 'Mia is thinking…', ja: 'ミアが考えています…' }[spoken]);
       const reply = await ask(text, spoken);
       if (session !== s) return;
       if (!reply) return stop();
-      const audio = reply.audio
-        ? await s.ctx.decodeAudioData(Uint8Array.from(atob(reply.audio), (c) => c.charCodeAt(0)).buffer)
-        : await s.device.speak(reply.answer, s.ctx, spoken);
+      const request = (s.request = new AbortController());
+      const response = await speech(reply.context, request.signal);
       if (session !== s) return;
-      s.sound = play(
+      const playback = (s.sound = { stop() {} });
+      await playReply(
+        response,
         s.ctx,
-        audio,
+        playback,
         (cue) => {
           react('voice', cue);
           update(labels[10], labels[11]);
