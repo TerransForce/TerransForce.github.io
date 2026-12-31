@@ -2,7 +2,7 @@ import { openMedia } from './media.js?v=2';
 import { chapters } from './chapters.js?v=13';
 import { deliver, notices } from './letter.js?v=9';
 import './sound.js?v=9';
-import { connectMia } from './mia.js?v=15';
+import { connectMia } from './mia.js?v=16';
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const hall = $('#hall');

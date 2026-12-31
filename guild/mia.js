@@ -1,5 +1,5 @@
 import { askVisitor, describeConnection, resetConversation, showFailure } from './visitor.js?v=2';
-import { makeVoice } from './voice.js?v=11';
+import { makeVoice } from './voice.js?v=12';
 import { connectGreeting } from './welcome.js?v=7';
 
 const names = new Map([
@@ -39,18 +39,41 @@ export function connectMia(open, react) {
   let item;
   const { show: greet, stop: stopVoice } = connectGreeting(track, react, () => voiceChat?.stop());
   let topics = [];
-  let pending;
+  const queue = [];
+  let current;
+  let voicePose = false;
+  let deferredPose;
+  const waiting = /^zh/i.test(navigator.language) ? '等待上一条回答…'
+    : /^ja/i.test(navigator.language) ? '前の回答を待っています…' : 'Waiting for the previous reply…';
   const visible = () => !box.hidden;
+  // Keep lip sync in control of the scene while a typed reply arrives.
+  function textReaction(phase, mood) {
+    if (voicePose) deferredPose = [phase, mood];
+    else react(phase, mood);
+  }
+  function voiceReaction(phase, mood) {
+    if (phase !== 'idle') {
+      voicePose = true;
+      react(phase, mood);
+      return;
+    }
+    if (!voicePose) return;
+    voicePose = false;
+    const pose = deferredPose;
+    deferredPose = null;
+    if (pose) react(...pose);
+    else react('idle');
+  }
   const voiceChat = makeVoice({
-    ask: (question, language) => submit(question, language),
-    cancel: cancelPending,
-    react,
+    ask: submit,
+    react: voiceReaction,
     track,
     stopGreeting: stopVoice,
   });
-  function setBusy(value) {
-    send.disabled = greeting.disabled = value;
-    voiceChat?.busy(value);
+  function updateControls() {
+    // Allow a typed follow-up during ASR, inference or playback. Keep unsent drafts on overflow.
+    send.disabled = queue.length >= 3;
+    greeting.disabled = Boolean(current);
   }
   // Reflow can move the latest answer when the screen rotates or a keyboard opens.
   function showLatest() {
@@ -66,11 +89,16 @@ export function connectMia(open, react) {
     if (!empty) showLatest();
   }
   function cancelPending() {
-    if (!pending) return;
-    pending.abort();
-    pending = null;
-    setBusy(false);
-    log.lastElementChild?.remove();
+    const outstanding = queue.splice(0);
+    if (current) outstanding.unshift(current);
+    current = null;
+    for (const job of outstanding) {
+      job.controller.abort();
+      job.turn.remove();
+      job.resolve();
+    }
+    deferredPose = null;
+    updateControls();
     layout();
   }
   function reset() {
@@ -158,9 +186,8 @@ export function connectMia(open, react) {
       const label = ['Tell me more', '好啊，接着讲', '続きを聞く'][lang];
       follow.textContent = label + ' →';
       follow.onclick = () => {
-        if (pending || field.value.trim()) return;
-        topics = topic;
-        submit(['Tell me more', '接着讲', '続けて'][lang], false);
+        if (send.disabled || field.value.trim()) return;
+        submit(['Tell me more', '接着讲', '続けて'][lang], false, null, topic);
       };
       suggestions.append(follow);
       turn.append(suggestions);
@@ -178,25 +205,16 @@ export function connectMia(open, react) {
     references(turn, data.sources);
     topics = topic;
     item = data.sources.find((s) => names.has(s.section) && s.id !== 'greeting');
-    if (!spoken) react('answer', item?.section || (data.media || topics.length ? 'greeting' : 'uncertain'));
+    if (!spoken) textReaction('answer', item?.section || (data.media || topics.length ? 'greeting' : 'uncertain'));
   }
   form.onsubmit = (event) => {
     event.preventDefault();
     submit(field.value.trim(), false);
   };
-  async function submit(question, spoken) {
-    if (!question || !visible() || pending) return;
-    if (!spoken) {
-      voiceChat?.stop();
-      field.value = '';
-    }
-    const request = new AbortController();
-    pending = request;
-    setBusy(true);
+  function submit(question, spoken, getAudio, followTopic) {
+    if (!question || !visible() || (!spoken && send.disabled)) return;
+    if (!spoken) field.value = '';
     stopVoice();
-    item = null;
-    // Voice turns already have a listening pose. Playback owns their gestures.
-    if (!spoken) react('lookup');
     const turn = document.createElement('article');
     if (spoken) {
       const line = document.createElement('span');
@@ -207,30 +225,57 @@ export function connectMia(open, react) {
       line.append(tag, question);
       row(turn, 'You', line);
     } else row(turn, 'You', question);
-    const wait = row(turn, 'Mia', '…');
+    const wait = row(turn, 'Mia', current ? waiting : '…');
     wait.className = 'checking';
     log.append(turn);
     if (log.childElementCount > 8) log.firstElementChild.remove();
     layout();
+    return new Promise((resolve, reject) => {
+      queue.push({ question, spoken, getAudio, followTopic, turn, wait, resolve, reject, controller: new AbortController() });
+      nextTurn();
+    });
+  }
+  async function nextTurn() {
+    if (current || !queue.length) {
+      updateControls();
+      return;
+    }
+    const job = (current = queue.shift());
+    const { question, spoken, getAudio, followTopic, turn, wait, controller } = job;
+    wait.lastChild.textContent = '…';
+    updateControls();
+    item = null;
+    if (!spoken) textReaction('lookup');
     try {
       if (!spoken && !matchMedia('(prefers-reduced-motion: reduce)').matches)
         await new Promise((resolve) => setTimeout(resolve, 580));
-      if (request !== pending) return;
-      const data = await askVisitor(question, topics, spoken, request.signal);
-      if (request !== pending) return;
+      if (job !== current) return;
+      // Read the previous turn's context only when this turn actually starts.
+      const data = await askVisitor(question, followTopic || topics, spoken, controller.signal);
+      if (job !== current) return;
       wait.remove();
       showReply(turn, data, spoken);
-      return spoken ? { context: data.context } : data.answer;
+      layout();
+      if (spoken) {
+        // Claim this turn's single-use audio before another chat replaces the server cursor.
+        // The stream itself plays independently, so typing never interrupts it.
+        try {
+          job.resolve(await getAudio(data.context));
+        } catch (error) {
+          job.reject(error);
+        }
+      } else job.resolve(data.answer);
     } catch (error) {
-      if (request !== pending || request.signal.aborted) return;
+      if (job !== current || controller.signal.aborted) return;
       wait.remove();
       showFailure(turn, field, question, spoken, error);
-      react('idle');
+      if (!spoken) textReaction('idle');
+      job.resolve();
     } finally {
-      if (request === pending) {
-        pending = null;
-        setBusy(false);
+      if (job === current) {
+        current = null;
         layout();
+        nextTurn();
       }
     }
   }

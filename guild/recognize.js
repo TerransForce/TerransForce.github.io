@@ -2,6 +2,7 @@
 import { pipeline, env } from './vendor/listen/transformers.mjs';
 import { chineseTranscript } from './chinese.js?v=1';
 import { japaneseTranscript } from './japanese.js?v=1';
+import { hasSpeechFiles, loadSpeechFiles } from './speech-assets.js?v=1';
 
 const root = new URL('./vendor/listen/', import.meta.url);
 env.allowLocalModels = true;
@@ -58,18 +59,27 @@ async function transcribe(samples, language) {
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'start') {
-      const loaded = new Map();
-      model = await pipeline('automatic-speech-recognition', 'base', {
-        device: 'wasm',
-        dtype: 'q8',
-        progress_callback(e) {
-          if (e.status === 'progress' && e.loaded) {
-            loaded.set(e.file, e.loaded);
-            const bytes = [...loaded.values()].reduce((sum, n) => sum + n, 0);
-            self.postMessage({ type: 'progress', mb: Math.floor(bytes / 1000000) });
-          }
-        },
-      });
+      const load = async () => {
+        const cached = await hasSpeechFiles();
+        if (cached) self.postMessage({ type: 'progress', cached: true });
+        await loadSpeechFiles(env);
+        const loaded = new Map();
+        model = await pipeline('automatic-speech-recognition', 'base', {
+          device: 'wasm',
+          dtype: 'q8',
+          progress_callback(e) {
+            if (!cached && e.status === 'progress' && e.loaded) {
+              loaded.set(e.file, e.loaded);
+              const bytes = [...loaded.values()].reduce((sum, n) => sum + n, 0);
+              self.postMessage({ type: 'progress', mb: Math.floor(bytes / 1000000) });
+            }
+          },
+        });
+        env.backends.onnx.wasm.wasmBinary = undefined;
+      };
+      // Two new tabs should not race to fetch the same model.
+      if (navigator.locks?.request) await navigator.locks.request('mia-whisper-load', load);
+      else await load();
       self.postMessage({ type: 'ready' });
       return;
     }
