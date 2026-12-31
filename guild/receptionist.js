@@ -266,119 +266,76 @@ const glance = [
   [0.6, 1],
   [0.73, 0],
 ];
-const explain = [
-  [0, 0],
-  [0.08, 1],
-  [0.21, 2],
-  [0.34, 3],
-  [0.5, 4],
-  [0.63, 5],
-  [0.78, 6],
-  [1.04, 7],
-  [1.23, 6],
-  [1.5, 7],
-  [1.74, 8],
-  [1.94, 7],
-  [2.12, 6],
-  [2.3, 5],
-  [2.42, 4],
-  [2.55, 3],
-  [2.72, 2],
-  [2.86, 1],
-  [3, 0],
+// The first four drawings trace a lift from the desk to her chest. Only
+// the last two turn the palm out. This track never samples the audio.
+const hands = [
+  ['wave', 0],
+  ['wave', 1],
+  ['reply', 2],
+  ['reply', 3],
+  ['reply', 4],
+  ['reply', 7],
 ];
-const unsure = [
-  [0, 0],
-  [0.14, 1],
-  [0.33, 2],
-  [0.5, 3],
-  [0.72, 2],
-  [0.96, 3],
-  [1.16, 2],
-  [1.36, 1],
-  [1.55, 0],
-];
-// Follow the recorded line. Rest during the pause after the name and between the three invitations.
-const greet = [
-  [0, 0],
-  [0.11, 2],
-  [0.25, 3],
-  [0.74, 2],
-  [0.91, 1],
-  [1.08, 0],
-  [1.29, 2],
-  [1.43, 3],
-  [1.7, 2],
-  [1.87, 3],
-  [2.12, 2],
-  [2.3, 3],
-  [2.5, 2],
-  [2.79, 3],
-  [3.21, 2],
-  [3.49, 0],
-  [3.82, 2],
-  [3.98, 3],
-  [4.25, 2],
-  [4.43, 3],
-  [4.65, 1],
-  [4.91, 0],
-  [5.02, 2],
-  [5.21, 3],
-  [5.42, 4],
-  [5.6, 5],
-  [5.89, 6],
-  [6.08, 7],
-  [6.29, 6],
-  [6.61, 7],
-  [6.88, 8],
-  [7.1, 7],
-  [7.21, 6],
-  [7.44, 5],
-  [7.62, 6],
-  [7.94, 7],
-  [8.12, 6],
-  [8.32, 7],
-  [8.47, 6],
-  [8.63, 5],
-  [8.8, 4],
-  [8.94, 3],
-  [9.18, 2],
-  [9.31, 3],
-  [9.47, 2],
-  [9.63, 1],
-  [9.79, 0],
-];
+function gesture(a, duration) {
+  // Short lines get a nod or a hand to the heart. Leave a quiet interval
+  // between the invitation and the second, smaller emphasis on long lines.
+  if (duration < 2) return 0;
+  const second = duration > 11 && a > duration * 0.62;
+  const reach = duration < 4.8 || second ? 3 : 5;
+  const begin = second ? duration * 0.62 : Math.min(0.9, duration * 0.16);
+  const end = Math.min(duration - 0.35, begin + (reach === 5 ? 3.45 : 1.86));
+  return Math.max(0, Math.min(reach, Math.ceil((a - begin) / 0.105), Math.ceil((end - a) / 0.115)));
+}
 
-export function conversation(phase, a, t, mood) {
-  let sheet = 'reply',
-    i;
-  if (phase === 'lookup') {
-    sheet = 'ponder';
-    const cycle = a < 1.35 ? a : 0.56 + ((a - 1.35 + 0.94) % 3.5);
-    i = keyAt(consult, cycle)[1];
-  } else if (phase === 'voice') {
-    // Alternate between two hand poses. The volume of the current syllable
-    // selects an open or closed mouth within that pose.
-    const level = mood.level();
-    const cycle = a % 5.2;
-    if (cycle < 0.12) i = 0;
-    else if (cycle < 1.9 || cycle >= 4.7) i = level < 0.014 ? 0 : level > 0.095 ? 3 : 2;
-    else if (cycle < 2.1 || cycle > 4.52) i = 4;
-    else if (level < 0.014) i = cycle > 4.25 ? 8 : 7;
-    else i = level > 0.095 ? 6 : 5;
-  } else if (phase === 'answer' && a < 0.74) {
-    sheet = 'ponder';
-    i = keyAt(glance, a)[1];
-  } else {
-    const line = phase === 'greeting' ? greet : mood === 'uncertain' ? unsure : explain;
-    const seconds = phase === 'answer' ? a - 0.74 : a;
-    if (seconds > line.at(-1)[0]) return null;
-    i = keyAt(line, seconds)[1];
+// The same resting portrait, blink and collar registration stay in place
+// throughout a line, including the silence either side of a syllable.
+function speaker(t, hand, mouth, tilt) {
+  const [sheet, i] = hands[hand];
+  return cel(sheet, i, home, 551 - 408 * 0.845, 0.845, {
+    pin: pins.wave[0],
+    t, hand, mouth, tilt,
+    roll: 0.006 * Math.sin(t * 1.85) + tilt,
+  });
+}
+function speak(a, t, duration, level, previous) {
+  const hand = gesture(a, duration);
+  const target = clamp((level - 0.008) / 0.176) ** 0.73;
+  const last = previous?.mouth ?? 0;
+  const dt = Math.max(0, t - (previous?.t ?? t));
+  // Ease in quickly, release over a few frames. Use seconds, not frame counts.
+  const mouth = mix(last, target, 1 - Math.exp(-dt / (target > last ? 0.038 : 0.065)));
+  const lean = step(a, 0, 0.58) * (1 - step(a, duration - 0.64, duration));
+  const tilt = lean * (0.009 * Math.sin(a * 1.68) - 0.005 * Math.sin(a * 2.7));
+  return speaker(t, hand, mouth, tilt);
+}
+
+export function conversation(phase, a, t, mood, previous) {
+  if (phase === 'settle') {
+    // On skip, move through only the remaining hand drawings, in reverse.
+    const hand = Math.max(0, mood.hand - Math.floor(a / 0.095));
+    if (hand === 0 && a >= 0.18) return null;
+    return speaker(t, hand, mood.mouth * (1 - step(a, 0, 0.13)), mood.tilt * (1 - step(a, 0, 0.18)));
   }
-  const bow = sheet === 'ponder' ? (i === 8 ? 0 : Math.min(1, i / 2)) : i === 1 ? 0.72 : 0;
-  const lean = 0.006 * Math.sin(t * 1.85) + (sheet === 'reply' ? -0.009 * Math.sin(a * 3) : 0);
-  return cel(sheet, i, home, 551 - 408 * 0.845 + 2.3 * bow + 0.9 * Math.sin(t * 2), 0.845, {
-    roll: lean,
+  if (phase === 'thinking') {
+    return speaker(t, 0, 0, -0.014 * (step(a, 0, 0.58) - step(a, 0.83, 1.58)));
+  }
+  if (phase === 'voice' || phase === 'greeting') {
+    const duration = Number.isFinite(mood.duration) && mood.duration > 0 ? mood.duration : 9;
+    return speak(a, t, duration, mood.level(), previous);
+  }
+  if (phase === 'answer' && a >= 0.74) {
+    const seconds = a - 0.74;
+    const duration = mood === 'uncertain' ? 1.7 : 3;
+    if (seconds >= duration) return null;
+    // Text-only answers have a brief smile and a single explanatory gesture.
+    const smile = 0.1 * (step(seconds, 0.12, 0.48) - step(seconds, duration - 0.8, duration - 0.34));
+    return speak(seconds, t, duration, smile, previous);
+  }
+  const page = a < 1.35 ? a : 0.56 + ((a - 0.56) % 3.5);
+  const i = phase === 'lookup' ? keyAt(consult, page)[1] : keyAt(glance, a)[1];
+  const bow = i === 8 ? 0 : Math.min(1, i / 2);
+  return cel('ponder', i, home, 551 - 408 * 0.845 + 2.3 * bow + 0.9 * Math.sin(t * 2), 0.845, {
+    roll: 0.006 * Math.sin(t * 1.85),
     t,
   });
 }
@@ -499,6 +456,23 @@ function card(c, i) {
   c.restore();
 }
 
+// Both smiles in the wave sequence share the same lip corners. Reveal
+// the painted interior along the lip line, without moving either cheek.
+function lips(c, wave, amount) {
+  if (amount < 0.015) return;
+  c.save();
+  c.beginPath();
+  c.moveTo(202, 140);
+  c.quadraticCurveTo(218, 141 - amount * 6, 233, 134);
+  c.quadraticCurveTo(221, 147 + amount * 23, 202, 143);
+  c.closePath();
+  c.clip();
+  c.globalAlpha *= step(amount, 0, 0.21);
+  // Open smile from wave #5.
+  c.drawImage(wave, 2 * 418 + 201, 418 + 133, 34, 21, 201, 133, 34, 21);
+  c.restore();
+}
+
 export function drawActor(c, art, p, blink, letter = []) {
   if (p.spine) showShelf(c, art, p.spine);
   const { x, y, q, cell, pin, sheet, i } = p;
@@ -534,8 +508,14 @@ export function drawActor(c, art, p, blink, letter = []) {
     );
   }
   const inset = sheet === 'post' && i === 2 ? 19 : sheet === 'map' && i === 2 ? 10 : 1;
-  c.drawImage(art[sheet], sx + inset, sy, cell - inset - 1, cell - 1, inset, 0, cell - inset - 1, cell - 1);
-  if (sheet === 'wave') {
+  // Cut at the high collar, above both shoulders. Keep hands, sleeves and
+  // torso together on their original cel. The portrait stays on wave #0.
+  const neck = p.hand > 0 ? 174 : 0;
+  if (neck) c.drawImage(art.wave, 1, 0, 416, neck + 1, 1, 0, 416, neck + 1);
+  c.drawImage(art[sheet], sx + inset, sy + neck, cell - inset - 1, cell - neck - 1,
+    inset, neck, cell - inset - 1, cell - neck - 1);
+  if (p.mouth) lips(c, art.wave, p.mouth);
+  if (sheet === 'wave' || neck) {
     c.save();
     c.translate(188, 108);
     c.scale(0.3, 0.3);

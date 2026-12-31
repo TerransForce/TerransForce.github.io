@@ -1,4 +1,4 @@
-import { performanceAt, drawActor, pickupSeconds, artwork, conversation } from './receptionist.js?v=12';
+import { performanceAt, drawActor, pickupSeconds, artwork, conversation } from './receptionist.js?v=13';
 import { outside, visitors, atNoticeboard, atMap, mapTable } from './visitors.js?v=3';
 const W = 1672,
   H = 941,
@@ -216,11 +216,20 @@ export async function createWorld(stage, choose) {
   }
   function react(phase, mood) {
     const now = performance.now();
-    const prior = reaction?.phase === 'lookup' ? reaction.at : now - 1200;
     presented = null;
-    reaction = null;
-    if (mode !== 'talk' || station !== 'reception' || phase === 'idle' || still()) return;
-    greeting = now - 2000;
+    if (mode !== 'talk' || station !== 'reception' || still()) {
+      reaction = null;
+      return;
+    }
+    if (phase === 'idle') {
+      // Playback ending and listening restarting can both signal idle.
+      if (reaction?.phase === 'settle') return;
+      reaction = actor?.hand != null ? { phase: 'settle', mood: actor, at: now } : null;
+      refresh();
+      return;
+    }
+    const prior = reaction?.phase === 'lookup' ? reaction.at : now - 1200;
+    finishGreeting();
     const cue = { phase, mood, prior, at: phase === 'answer' ? Math.max(prior + 1150, now) : now };
     reaction = cue;
     if (phase === 'answer' && artwork(mood).length) {
@@ -238,10 +247,14 @@ export async function createWorld(stage, choose) {
       if (pose.book) presented = mood;
       return pose;
     }
-    const pose =
-      now < at
-        ? conversation('lookup', (now - prior) / 1000, t)
-        : conversation(phase, phase === 'greeting' ? mood.currentTime : (now - at) / 1000, t, mood);
+    // A frame can have a timestamp just before the audio callback. Only
+    // an actual text lookup should ever show the book.
+    if (phase === 'answer' && now < at)
+      return art.ponder && conversation('lookup', Math.max(0, now - prior) / 1000, t);
+    if (phase === 'greeting' && now - greeting < 1900) return;
+    const elapsed = phase === 'greeting' ? mood.currentTime : Math.max(0, now - at) / 1000;
+    const pose = conversation(phase, elapsed, t, mood, actor);
+    if (!pose && phase === 'settle') reaction = null;
     if (pose && art[pose.sheet]) return pose;
   }
   paint('desk')

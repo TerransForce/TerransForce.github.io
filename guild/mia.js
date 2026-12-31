@@ -1,6 +1,6 @@
-import { browse } from './archive.js?v=8';
-import { makeVoice } from './voice.js?v=5';
-import { connectGreeting } from './welcome.js?v=1';
+import { askVisitor, describeConnection } from './visitor.js?v=1';
+import { makeVoice } from './voice.js?v=10';
+import { connectGreeting } from './welcome.js?v=6';
 
 const names = new Map([
   ['about', 'Profile'],
@@ -19,6 +19,7 @@ const hosts = new Set([
   'www.mleil.com',
   'www.elspublishing.com',
   'www.robot.soc.i.kyoto-u.ac.jp',
+  'www.i.kyoto-u.ac.jp',
   'www.soc.i.kyoto-u.ac.jp',
   'terransforce.github.io',
   'scholar.google.com',
@@ -32,6 +33,7 @@ export function connectMia(open, react) {
   const send = form.querySelector('button');
   const clear = document.getElementById('mia-clear');
   const greeting = document.getElementById('voice-greeting');
+  describeConnection(document.querySelector('#mia-info span'));
   field.placeholder = 'Ask about Kanghui or say hello…';
   const track = document.getElementById('score');
   let item;
@@ -65,6 +67,7 @@ export function connectMia(open, react) {
   }
   function cancelPending() {
     if (!pending) return;
+    pending.abort();
     pending = null;
     setBusy(false);
     log.lastElementChild?.remove();
@@ -130,19 +133,32 @@ export function connectMia(open, react) {
     if (actions.childElementCount) turn.append(actions);
   }
   clear.onclick = reset;
-  function showReply(turn, data) {
+  function showReply(turn, data, spoken) {
     row(turn, 'Mia', data.answer);
+    const topic = data.context
+      ? [data.sources[0].id, data.context]
+      : data.story
+        ? [data.story]
+        : data.media?.topic
+          ? [data.media.topic]
+          : data.sources.map((s) => s.id);
+    if (data.citation) {
+      const line = document.createElement('div');
+      const title = document.createElement('small');
+      title.textContent = data.citation;
+      line.append(title);
+      turn.append(line);
+    }
     if (data.next) {
       const suggestions = document.createElement('div');
       const follow = document.createElement('button');
       follow.type = 'button';
-      const lang = /[ぁ-ヿ]/.test(data.answer) ? 2 : /[一-鿿]/.test(data.answer) ? 1 : 0;
+      const lang = { zh: 1, ja: 2, en: 0 }[data.language] ?? (/[ぁ-ヿ]/.test(data.answer) ? 2 : /[一-鿿]/.test(data.answer) ? 1 : 0);
       const label = ['Tell me more', '好啊，接着讲', '続きを聞く'][lang];
       follow.textContent = label + ' →';
-      const prior = data.story;
       follow.onclick = () => {
         if (pending || field.value.trim()) return;
-        topics = [prior];
+        topics = topic;
         submit(['Tell me more', '接着讲', '続けて'][lang], false);
       };
       suggestions.append(follow);
@@ -159,13 +175,9 @@ export function connectMia(open, react) {
       turn.append(actions);
     }
     references(turn, data.sources);
-    topics = data.story
-      ? [data.story]
-      : data.media?.topic
-        ? [data.media.topic]
-        : data.sources.map((s) => s.id);
+    topics = topic;
     item = data.sources.find((s) => names.has(s.section) && s.id !== 'greeting');
-    react('answer', item?.section || (data.media || topics.length ? 'greeting' : 'uncertain'));
+    if (!spoken) react('answer', item?.section || (data.media || topics.length ? 'greeting' : 'uncertain'));
   }
   form.onsubmit = (event) => {
     event.preventDefault();
@@ -177,12 +189,13 @@ export function connectMia(open, react) {
       voiceChat?.stop();
       field.value = '';
     }
-    const request = {};
+    const request = new AbortController();
     pending = request;
     setBusy(true);
     stopVoice();
     item = null;
-    react('lookup');
+    // Voice turns already have a listening pose. Playback owns their gestures.
+    if (!spoken) react('lookup');
     const turn = document.createElement('article');
     if (spoken) {
       const line = document.createElement('span');
@@ -202,10 +215,11 @@ export function connectMia(open, react) {
       if (!spoken && !matchMedia('(prefers-reduced-motion: reduce)').matches)
         await new Promise((resolve) => setTimeout(resolve, 580));
       if (request !== pending) return;
-      const data = browse(question, topics, spoken || undefined);
+      const data = await askVisitor(question, topics, spoken, request.signal);
+      if (request !== pending) return;
       wait.remove();
-      showReply(turn, data);
-      return data.answer;
+      showReply(turn, data, spoken);
+      return spoken ? { answer: data.answer, audio: data.audio } : data.answer;
     } finally {
       if (request === pending) {
         pending = null;

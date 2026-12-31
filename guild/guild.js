@@ -2,7 +2,7 @@ import { openMedia } from './media.js?v=2';
 import { chapters } from './chapters.js?v=13';
 import { deliver, notices } from './letter.js?v=9';
 import './sound.js?v=9';
-import { connectMia } from './mia.js?v=9';
+import { connectMia } from './mia.js?v=14';
 const $ = (selector) => document.querySelector(selector);
 const stage = $('#stage');
 const hall = $('#hall');
@@ -116,10 +116,7 @@ function talk() {
       ];
   if (atDesk || station === 'publications') options.splice(atDesk ? 2 : 1, 0, ['Media', () => openMedia()]);
   speak(atDesk ? mia : stations[station][0], stations[station][1], options);
-  if (atDesk && !reduced.matches) {
-    if (chat.visible()) world?.prepareChat();
-    if (!$('#speech').hidden) world?.react('welcome');
-  }
+  if (atDesk && chat.visible() && !reduced.matches) world?.prepareChat();
   (chat.visible() ? dialogue : $('#choices button')).focus({ preventScroll: true });
 }
 
@@ -420,7 +417,7 @@ function route() {
 window.addEventListener('hashchange', route);
 
 try {
-  const { createWorld } = await import('./world.js?v=14');
+  const { createWorld } = await import('./world.js?v=15');
   world = await createWorld(stage, (key) => {
     if (key === 'cartographer') return visit('projects', null, 0, true);
     if (key === 'take') $('#choices button')?.click();

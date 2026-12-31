@@ -1,4 +1,4 @@
-import { voiceLines } from './archive.js?v=8';
+import { voiceLines } from './archive.js?v=12';
 
 const languages = ['zh', 'ja', 'en'];
 
@@ -23,7 +23,7 @@ export function unpack(bytes, lang) {
   };
 }
 export function makeDevice(progress) {
-  const worker = new Worker(new URL('./recognize.js?v=3', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./recognize.js?v=5', import.meta.url), { type: 'module' });
   const download = new AbortController();
   const voices = new Map();
   let pending, closed = false;
@@ -50,7 +50,8 @@ export function makeDevice(progress) {
     });
   }
   async function loadVoice(language) {
-    const response = await fetch(new URL('./replies/' + language + '.bin?v=3', import.meta.url), {
+    const version = 6;
+    const response = await fetch(new URL('./replies/' + language + '.bin?v=' + version, import.meta.url), {
       credentials: 'omit',
       mode: 'same-origin',
       signal: download.signal,
@@ -61,8 +62,7 @@ export function makeDevice(progress) {
   }
   return {
     async ready() {
-      // Finish every download before microphone access. Changing languages
-      // mid-conversation never triggers a request or a new model load.
+      // Prepare recognition and the short offline voice packs before mic access.
       await Promise.all([run({ type: 'start' }, [], 180000), ...languages.map(loadVoice)]);
     },
     hear(audio, language) {

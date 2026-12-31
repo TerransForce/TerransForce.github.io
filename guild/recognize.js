@@ -1,5 +1,7 @@
-// Run Whisper inside a dedicated worker. All downloads finish before the mic opens.
+// Run Whisper inside a dedicated worker. Only the transcript can leave this device.
 import { pipeline, env } from './vendor/listen/transformers.mjs';
+import { chineseTranscript } from './chinese.js?v=1';
+import { japaneseTranscript } from './japanese.js?v=1';
 
 const root = new URL('./vendor/listen/', import.meta.url);
 env.allowLocalModels = true;
@@ -14,16 +16,14 @@ const languages = ['zh', 'ja', 'en'];
 
 // Pronunciation hints are scoped to the visitor's selected language.
 const hints = {
-  zh: '他在哪所大学毕业？他毕业于哪所大学？研究、论文、项目。',
-  ja: 'こんにちは。おはようございます。日本語で話せますか？どこの大学を卒業しましたか？研究、論文、プロジェクト。',
+  zh: '杜康晖在哪所大学毕业？他毕业于哪所大学？研究、论文、项目。',
+  ja: 'こんにちは。ミアさん、きょうはなにをしていますか？日本語でおはなししましょう。',
 };
 
-async function transcribe(samples, language) {
-  if (!languages.includes(language)) throw new Error('Select a supported language');
-  const { input_features } = await model.processor(samples);
+async function decode(features, language, hint) {
   const config = model.model.generation_config;
-  const prompt = hints[language]
-    ? model.tokenizer.encode('<|startofprev|> ' + hints[language], { add_special_tokens: false })
+  const prompt = hint
+    ? model.tokenizer.encode('<|startofprev|> ' + hint, { add_special_tokens: false })
     : [];
   const prefix = [
     ...prompt,
@@ -33,13 +33,25 @@ async function transcribe(samples, language) {
     config.no_timestamps_token_id,
   ];
   const result = await model.model.generate({
-    inputs: input_features,
+    inputs: features,
     decoder_input_ids: prefix,
     max_new_tokens: 100,
     return_timestamps: false,
   });
   // Only decode new tokens. The prompt must never appear in a visitor's turn.
-  const text = model.tokenizer.decode(result[0].tolist().slice(prefix.length), { skip_special_tokens: true });
+  return model.tokenizer.decode(result[0].tolist().slice(prefix.length), { skip_special_tokens: true }).trim();
+}
+
+async function transcribe(samples, language) {
+  if (!languages.includes(language)) throw new Error('Select a supported language');
+  const { input_features } = await model.processor(samples);
+  const first = await decode(input_features, language, hints[language]);
+  if (language === 'zh') return { text: chineseTranscript(first), language };
+  // Retry suspicious results once without the conversation prompt. Both
+  // passes use the same recording and the same explicit Japanese token.
+  const text = language === 'ja'
+    ? await japaneseTranscript(first, () => decode(input_features, language))
+    : first;
   return { text, language };
 }
 
@@ -47,7 +59,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'start') {
       const loaded = new Map();
-      model = await pipeline('automatic-speech-recognition', 'tiny', {
+      model = await pipeline('automatic-speech-recognition', 'base', {
         device: 'wasm',
         dtype: 'q8',
         progress_callback(e) {

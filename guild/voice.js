@@ -1,4 +1,4 @@
-import { makeDevice } from './device.js?v=3';
+import { makeDevice } from './device.js?v=7';
 const rate = 16000;
 const sampleCount = 512;
 function rms(samples) {
@@ -46,7 +46,7 @@ export function utterance() {
   };
 }
 
-// The recording and transcript stay in this tab. Decode one approved line for playback.
+// Play one approved recording and synchronize Mia's mouth with its volume.
 function play(ctx, audio, begin, ended) {
   const source = ctx.createBufferSource();
   const samples = audio.getChannelData(0);
@@ -57,6 +57,7 @@ function play(ctx, audio, begin, ended) {
   source.onended = ended;
   source.start(start);
   begin({
+    duration: audio.duration,
     level() {
       const pos = Math.floor((ctx.currentTime - start) * audio.sampleRate);
       if (pos < 0 || pos >= samples.length) return 0;
@@ -94,7 +95,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     zh: [
       '语音对话',
       '结束对话',
-      '本机识别 · 首次约 65 MB',
+      '本机识别 · 首次约 101 MB',
       '加载语音…',
       '请允许使用麦克风',
       '请用中文说话，说完稍停',
@@ -114,7 +115,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     en: [
       'Voice chat',
       'End chat',
-      'On-device · 65 MB on first use',
+      'Speech recognition · 101 MB on first use',
       'Loading voice…',
       'Please allow microphone access',
       'Speak in English, then pause',
@@ -134,14 +135,14 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     ja: [
       '音声で話す',
       '終了',
-      '端末内で処理 · 初回約65 MB',
+      '端末内で音声認識 · 初回約101 MB',
       '音声を準備中…',
       'マイクを許可してください',
       '日本語で話しかけてください',
       '聞いています…',
       '完了',
       '認識中…',
-      'もう一度日本語でお願いします',
+      '聞き取れませんでした。もう一度お願いします',
       'ミアがお話ししています',
       '中断',
       '次のお話をどうぞ',
@@ -226,15 +227,19 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
     s.clip = null;
     s.mic.getAudioTracks()[0].enabled = false;
     update(labels[8]);
+    react('thinking');
     try {
       const spoken = s.spoken;
       const { text } = await s.device.hear(pcm, spoken);
       if (session !== s) return;
       if (!text) return listen(s, labels[9]);
+      update({ zh: '米娅正在查资料…', en: 'Mia is looking that up…', ja: 'ミアが調べています…' }[spoken]);
       const reply = await ask(text, spoken);
       if (session !== s) return;
       if (!reply) return stop();
-      const audio = await s.device.speak(reply, s.ctx, spoken);
+      const audio = reply.audio
+        ? await s.ctx.decodeAudioData(Uint8Array.from(atob(reply.audio), (c) => c.charCodeAt(0)).buffer)
+        : await s.device.speak(reply.answer, s.ctx, spoken);
       if (session !== s) return;
       s.sound = play(
         s.ctx,
@@ -265,7 +270,7 @@ export function makeVoice({ ask, cancel, react, track, stopGreeting }) {
       if (session !== s) return;
       s.device = makeDevice((mb) => {
         if (session === s && !s.ready)
-          update(labels[3] + ' ' + Math.min(99, Math.round((mb / 43.5) * 100)) + '%');
+          update(labels[3] + ' ' + mb + ' MB');
       });
       const timeout = setTimeout(() => {
         if (session === s && !s.ready) stop(labels[16]);

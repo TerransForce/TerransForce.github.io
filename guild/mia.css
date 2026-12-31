@@ -75,6 +75,8 @@
   scrollbar-color: #bb9959 transparent;
   overflow-wrap: anywhere;
   padding-inline: 0.4em;
+  mask-image: linear-gradient(to bottom, transparent, black 8px);
+  padding-top: 6px;
 }
 #mia-log article + article {
   margin-top: 0.75em;
@@ -387,10 +389,14 @@
 }
 @media (max-height: 740px) {
   #mia:has(#voice-panel:not([hidden])) #mia-log {
-    max-height: max(75px, calc(57dvh - 198px));
+    max-height: max(75px, calc(57dvh - 218px));
   }
-  #mia:has(#voice-panel:not([hidden])) #mia-info span {
+  #mia:has(#voice-panel:not([hidden])) #mia-info span:not([data-online]) {
     display: none;
+  }
+  #mia-info span[data-online] {
+    font-size: 11px;
+    line-height: 1.25;
   }
   #mia:has(#voice-panel:not([hidden])) #mia-info {
     justify-content: end;

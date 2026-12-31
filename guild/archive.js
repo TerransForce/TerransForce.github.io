@@ -1,5 +1,6 @@
 // A small, offline index of the public pages. No model or network request here.
 // Each match opens a particular page in the illustrated portfolio.
+
 const home = 'https://terransforce.github.io/';
 const records = [
   [
@@ -184,7 +185,7 @@ const records = [
     0,
     'Profile',
     home + '#about',
-    /who is |what does .+ do|where .+ work|introduce|about (?:him|kanghui)|profile|affiliation|kyoto|他是谁|是谁|介绍|简介|个人信息|个人情况|个人资料|哪里工作|京都大学|どんな人|所属/i,
+    /who is |what does .+ do|where .+ work|introduce|about (?:him|kanghui)|profile|affiliation|kyoto|他是谁|是谁|介绍|简介|个人信息|个人情况|个人资料|哪(?:里|儿)?工作|京都大学|どんな人|所属/i,
     'Kanghui Du is a postdoctoral researcher at Kyoto University. He studies how people and robots share public spaces.',
     '杜康晖是京都大学的博士后研究员，研究人和机器人如何在公共空间里相处。',
     '杜康暉は京都大学の博士研究員です。公共空間での人とロボットの関わりを研究しています。',
@@ -396,6 +397,24 @@ const stories = {
   ],
 };
 
+// These two replies are used only in Japanese. Keep the other voice packs unchanged.
+const japaneseReplies = {
+  misheard: 'あれ、私、聞き間違えましたか？もう一度言ってもらえますか？',
+  micCheck: 'はい、聞こえていますよ。日本語でどうぞ。',
+};
+
+function japaneseChat(text) {
+  const phrase = text.replace(/[\s\p{P}]+/gu, '').replace(/^(?:あの|ねえ)?(?:ミア|みあ|ミヤ|みや)(?:さん|ちゃん)?/, '');
+  if (/^(?:(?:声|私の声|音)(?:が|は)?)?(?:聞こえ|きこえ|聞き取れ|ききとれ)(?:てる|ています|ます|る)(?:か|の)?$/.test(phrase))
+    return { story: 'micCheck', answer: japaneseReplies.micCheck, sources: [] };
+  if (/^(?:(?:あなた|君|きみ|貴様|きさま|キサマ|お前|おまえ)(?:は|が|って)?)?(?:ばか|バカ|馬鹿)(?:ですか|なの|か|じゃないの|じゃないですか)?$|^(?:聞き間違い(?:です)?|聞き間違えてる|何を言って(?:る|いる)んですか|そうじゃない|違います|ちがいます)$/.test(phrase))
+    return { story: 'misheard', answer: japaneseReplies.misheard, sources: [] };
+  if (/^(?:君|きみ|あなた|貴様|きさま|キサマ)?(?:は|って)?(?:誰|だれ)(?:ですか|なの|だ)?$/.test(phrase))
+    return entryReply(records[0], 2);
+  if (/^(?:今|いま)?(?:何|なに)を?して(?:る|いる|ます|います)(?:の|か|んですか)?$/.test(phrase))
+    return story('hall', 2);
+}
+
 // Questions addressed to Mia are separate from Kanghui's JLPT record.
 const miaLanguages = [
   /\b(?:(?:can|do) (?:you|we|mia) (?:speak|talk|chat|understand)(?: in)? (?:english|chinese|japanese)|(?:what|which) languages? (?:can|do) (?:you|mia) (?:speak|understand))\b/i,
@@ -590,8 +609,11 @@ export function browse(question, topics = [], language) {
   const check = publicQuestion(raw);
   const clean = lang === 1 ? check.replace(/(\p{Script=Han}) +(?=\p{Script=Han})/gu, '$1') : raw;
   const compact = check.replace(/[\s\p{P}\p{S}]+/gu, '');
-  if (restricted.some((pattern) => pattern.test(check) || pattern.test(raw) || pattern.test(compact))) {
+  // "Where did the idea come from?" is about a gesture, not a birthplace.
+  const inspiration = /^(?:请问|我想知道|米娅)?(?:他的|这个|你的|研究|机器人|避让|动作|的)*灵感来自哪[里儿]$|^wheredid(?:his|the|their)?(?:robot)?(?:avoidance)?(?:idea|inspiration)comefrom$/i.test(compact);
+  if (!inspiration && restricted.some((pattern) => pattern.test(check) || pattern.test(raw) || pattern.test(compact))) {
     return {
+      blocked: true,
       sources: [],
       answer: [
         'I only share public academic information. I can help you explore Kanghui’s research or find a published paper.',
@@ -606,11 +628,13 @@ export function browse(question, topics = [], language) {
     !/202[045]|\bHRI\b|Sensors|depth|avoidance|stopp?ing|first|second|third/i.test(clean);
   if (
     unnamedStudy ||
-    /未发表|没(?:有)?发表|尚未|投稿(?:中|的)|在投|未公开|审稿|在审|海外复现|再現実験|稿件|第[4四][篇章]|西班牙|未発表|査読中|スペイン|\b(?:manuscripts?|unpublished|not (?:yet )?published|submitted|under review|preprint|fourth paper|spain|spanish|replicating)\b/i.test(
+    /西班牙|巴塞罗那|未发表|未発表|スペイン|バルセロナ|未刊|在审|正在评审|尚未公开|未出版|在投|复现实验|海外复现|再現実験|未投稿|投稿中|査読中|barcelona|unpublished|underreview|spanish|replicating|thri(?:paper|论文|論文)/i.test(compact) ||
+    /未发表|没(?:有)?发表|尚未|投稿(?:中|的)|在投|未公开|审稿|在审|海外复现|再現実験|稿件|手稿|第[4四][篇章]|西班牙|未発表|査読中|スペイン|\b(?:manuscripts?|unpublished|not (?:yet )?published|submitted|under review|preprint|fourth paper|spain|spanish|replicating|thri)\b/i.test(
       clean,
     )
   )
     return {
+      blocked: true,
       sources: [],
       answer: [
         'I can introduce three published studies on robot stopping, obstacle avoidance and depth sensing. Which one interests you?',
@@ -619,16 +643,25 @@ export function browse(question, topics = [], language) {
       ][lang],
     };
   if (miaLanguages.some((pattern) => pattern.test(clean))) return story('languages', lang);
+  if (lang === 1) {
+    if (/^(?:(?:你|您)?(?:认识|知道|了解)|请问|谁是)?杜康[晖暉辉輝](?:博士|老师|先生)?[吗呢啊呀]?$/u.test(compact))
+      return entryReply(records.find((r) => r[0] === 'profile'), lang);
+    if (/^(?:米[娅亚呀])?你叫什么(?:名字)?$/u.test(compact)) return entryReply(records[0], lang);
+  }
+  if (lang === 2) {
+    const chat = japaneseChat(clean);
+    if (chat) return chat;
+  }
   // Japanese speech recognition can spell a standalone greeting as 今日は.
   if (lang === 2 && /^(?:今日は|こんにちわ|コンニチ[ワハ])[、, !?。]*(?:(?:ミア|みあ)(?:さん)?)?[ !?。]*$/.test(clean))
     return entryReply(records[0], lang);
   const requestedTalk = more.test(clean);
+  const chapter = chapterReply(clean, topics, lang);
+  if (chapter) return { ...chapter, navigation: true };
   if (requestedTalk) {
     const follow = smallTalk(clean, lang, topics[0]);
     if (follow) return follow;
   }
-  const chapter = chapterReply(clean, topics, lang);
-  if (chapter) return chapter;
   const school = records.find((r) => r[0] === 'education');
   if (
     (school[5].test(clean) || /ど(?:こ|ちら)の大学|どの大学|拿所大学/.test(clean)) &&
@@ -636,6 +669,10 @@ export function browse(question, topics = [], language) {
   )
     return entryReply(school, lang);
   let record = records.find((r) => r[5].test(clean));
+  // A generic "who is ...?" or "introduce ..." by itself is not evidence
+  // that a near-sounding name or another subject refers to the site owner.
+  if (lang === 1 && record?.[0] === 'profile' && /杜康酒|^(?:请问)?康[晖暉辉輝徽]是谁$/u.test(compact))
+    record = undefined;
   if (!record || ['profile', 'greeting'].includes(record[0])) {
     const reply = smallTalk(clean, lang, topics[0]);
     if (reply) return reply;
@@ -675,5 +712,6 @@ export function voiceLines(lang) {
     ...records.map((r) => r[6 + index]),
     ...prompts.map((q) => browse(q, [], lang).answer),
     ...Object.values(stories).map((story) => story[1 + index]),
+    ...(lang === 'ja' ? Object.values(japaneseReplies) : []),
   ];
 }
